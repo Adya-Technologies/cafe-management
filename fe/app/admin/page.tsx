@@ -1,302 +1,110 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { employeeService } from '@/lib/api/employee-service';
-import { branchService } from '@/lib/api/branch-service';
-import { menuService } from '@/lib/api/menu-service';
+import { ItemShare, PopularItems, SalesChart } from '@/components/operations/charts';
+import LoadState from '@/components/operations/LoadState';
+import { toDateInput } from '@/components/operations/ResourcePage';
+import { PageHeader, Stat, StatCards } from '@/components/operations/ui';
 import { reportService } from '@/lib/api/report-service';
-import { Branch } from '@/lib/types';
-import Spinner from '@/components/ui/Spinner';
+import { useLoad } from '@/lib/hooks/use-load';
+import { useAuthStore } from '@/lib/store/auth-store';
+import { OrderStatus } from '@/lib/types';
+import { formatRs } from '@/lib/utils/currency';
 
-const toInputDate = (date: Date) => date.toISOString().split('T')[0];
-const formatCurrency = (value: number) =>
-    new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        maximumFractionDigits: 0,
-    }).format(value || 0);
-const formatPercent = (value: number) => `${value >= 0 ? '+' : ''}${Math.round(value)}%`;
+const LIVE = [
+    { status: OrderStatus.PENDING, label: 'Pending', color: '#e0a100' },
+    { status: OrderStatus.PREPARING, label: 'Preparing', color: '#3b82f6' },
+    { status: OrderStatus.READY, label: 'Ready', color: '#16a34a' },
+    { status: OrderStatus.CANCELLATION_PENDING, label: 'Cancel requested', color: '#dc3545' },
+];
+
+const daysAgo = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+    return toDateInput(date);
+};
+
+const change = (now: number, before: number, against: string): Pick<Stat, 'note' | 'tone'> => {
+    if (before <= 0) return { note: `No ${against} to compare` };
+    const percent = ((now - before) / before) * 100;
+    return { note: `${percent >= 0 ? '+' : ''}${percent.toFixed(1)}% vs ${against}`, tone: percent >= 0 ? 'up' : 'down' };
+};
 
 export default function AdminDashboardPage() {
-    const [stats, setStats] = useState({
-        employees: 0,
-        branches: 0,
-        menuItems: 0,
-    });
-    const [branches, setBranches] = useState<Branch[]>([]);
-    const [earningsTrend, setEarningsTrend] = useState<number[]>([]);
-    const [todayEarnings, setTodayEarnings] = useState(0);
-    const [earningsChange, setEarningsChange] = useState(0);
-    const [isLoading, setIsLoading] = useState(true);
+    const branchId = useAuthStore((state) => state.selectedBranchId);
+    const hasManyBranches = useAuthStore((state) => (state.user?.branches?.length ?? 0) > 1);
+    const [days, setDays] = useState(7);
+    const [allBranches, setAllBranches] = useState(false);
+    const scope = allBranches ? undefined : (branchId ?? undefined);
 
-    useEffect(() => {
-        loadStats();
-    }, []);
+    const { data, failed, reload } = useLoad(async () => {
+        const [current, previous] = await Promise.all([
+            reportService.getOverview({ branchId: scope, startDate: daysAgo(days - 1), endDate: daysAgo(0) }),
+            reportService.getOverview({ branchId: scope, startDate: daysAgo(days * 2 - 1), endDate: daysAgo(days) }),
+        ]);
+        return { current, previous };
+    }, [scope, days], 60000);
 
-    const loadStats = async () => {
-        try {
-            setIsLoading(true);
-            const endDate = new Date();
-            const startDate = new Date();
-            startDate.setDate(endDate.getDate() - 6);
+    const header = (
+        <PageHeader title="Cafe overview" description="Sales, orders and top items at a glance.">
+            {hasManyBranches && (
+                <select value={allBranches ? 'all' : 'one'} onChange={(event) => setAllBranches(event.target.value === 'all')} aria-label="Branches included" className="h-10 rounded-lg border px-3 text-sm">
+                    <option value="one">Selected branch</option>
+                    <option value="all">All branches</option>
+                </select>
+            )}
+            <select value={days} onChange={(event) => setDays(Number(event.target.value))} aria-label="Period" className="h-10 rounded-lg border px-3 text-sm">
+                <option value={7}>Last 7 days</option>
+                <option value={30}>Last 30 days</option>
+            </select>
+        </PageHeader>
+    );
 
-            const [employees, branches, menuItems, salesOverview] = await Promise.all([
-                employeeService.getEmployees(),
-                branchService.getBranches(),
-                menuService.getMenuItemsPage({ limit: 1 }),
-                reportService.getOverview({
-                    startDate: toInputDate(startDate),
-                    endDate: toInputDate(endDate),
-                }),
-            ]);
+    if (!data) return <div>{header}<LoadState failed={failed} onRetry={() => void reload()} /></div>;
 
-            setStats({
-                employees: employees.length,
-                branches: branches.length,
-                menuItems: menuItems.total,
-            });
-            setBranches(branches);
-
-            const salesTrend = (salesOverview.dailyTrend || []).map((point) => point.sales);
-            const normalizedTrend = salesTrend.length ? salesTrend : [0];
-            const today = normalizedTrend[normalizedTrend.length - 1] || 0;
-            const previous = normalizedTrend[normalizedTrend.length - 2] ?? today;
-            const change = previous === 0 ? 0 : ((today - previous) / Math.abs(previous)) * 100;
-
-            setEarningsTrend(normalizedTrend);
-            setTodayEarnings(today);
-            setEarningsChange(change);
-        } catch {
-            // console.error('Failed to load stats:', error);
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    const salesSummaryBase = [38, 62, 85, 48];
-    const salesSummary = branches.slice(0, 4).map((branch, index) => ({
-        id: branch.id,
-        label: branch.name,
-        value: salesSummaryBase[index % salesSummaryBase.length],
-    }));
-
-    const earningsChart = useMemo(() => {
-        if (!earningsTrend.length) {
-            return { line: '', area: '', lastX: 200, lastY: 70 };
-        }
-
-        const width = 200;
-        const maxY = 70;
-        const minY = 22;
-        const max = Math.max(...earningsTrend, 1);
-        const min = Math.min(...earningsTrend, 0);
-        const range = Math.max(max - min, 1);
-
-        const points = earningsTrend.map((value, index) => {
-            const x = (index * width) / Math.max(earningsTrend.length - 1, 1);
-            const y = maxY - ((value - min) / range) * (maxY - minY);
-            return { x, y };
-        });
-
-        const line = points.map((point) => `${point.x},${point.y}`).join(' ');
-        const area = `${points[0].x},${maxY} ${line} ${points[points.length - 1].x},80 ${points[0].x},80`;
-        const last = points[points.length - 1];
-
-        return { line, area, lastX: last.x, lastY: last.y };
-    }, [earningsTrend]);
-
-    const overview = [
-        { label: 'Morning', value: '18%', color: '#cbbbaa' },
-        { label: 'Afternoon', value: '33%', color: '#a98d79' },
-        { label: 'Evening', value: '44%', color: '#5a3a2e' },
-    ];
-
-    if (isLoading) {
-        return (
-            <div className="flex items-center justify-center h-64">
-                <Spinner size="lg" />
-            </div>
-        );
-    }
+    const { current, previous } = data;
+    const live = LIVE.map((entry) => ({ ...entry, count: current.statusBreakdown[entry.status] ?? 0 }));
+    const liveTotal = live.reduce((sum, entry) => sum + entry.count, 0);
+    const today = current.dailyTrend.at(-1)?.sales ?? 0;
+    const yesterday = current.dailyTrend.at(-2)?.sales ?? 0;
+    const period = `previous ${days} days`;
 
     return (
-        <div className="animate-fade-in space-y-10">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                    <p className="text-xs uppercase tracking-[0.35em] text-[#9b7d6b]">Dashboard</p>
-                    <h1 className="text-3xl md:text-4xl font-semibold text-[#5a3a2e] mt-2">Welcome back</h1>
-                    <p className="text-sm text-[#9b7d6b] mt-2">Here&apos;s what&apos;s happening across your cafe today.</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    <button className="rounded-full border border-[#e2d6c1] bg-[#fff6e6] px-4 py-2 text-sm font-medium text-[#6a4a3a] shadow-[0_6px_18px_rgba(90,58,46,0.08)]">
-                        View All
-                    </button>
-                    <button className="h-11 w-11 rounded-full border border-[#e2d6c1] bg-[#fff6e6] text-[#6a4a3a] shadow-[0_6px_18px_rgba(90,58,46,0.08)] flex items-center justify-center">
-                        <BellIcon className="h-5 w-5" />
-                    </button>
-                    <div className="flex items-center gap-2 rounded-full border border-[#e2d6c1] bg-[#f3e7d2] px-4 py-2 text-sm font-medium text-[#5a3a2e] shadow-[0_6px_18px_rgba(90,58,46,0.08)]">
-                        Hi, Admin
-                        <span className="h-7 w-7 rounded-full bg-[#5a3a2e] text-[#fffaf0] flex items-center justify-center text-xs font-semibold">
-                            A
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Link href="/admin/employees" className="block h-full group">
-                    <div className="h-full min-h-[152px] rounded-3xl border border-[#e2d6c1] bg-[#f3e7d2] p-6 shadow-[0_12px_28px_rgba(90,58,46,0.08)] transition-colors duration-200 hover:bg-[#5a3a2e] hover:border-transparent">
-                        <div className="flex items-center justify-between">
-                            <p className="text-sm text-[#8b6f5f] group-hover:text-[#f3e7d2]">Total Employees</p>
-                            <span className="rounded-full bg-[#fff6e6] border border-[#e2d6c1] px-2 py-1 text-xs font-semibold text-[#5a3a2e] group-hover:bg-[#2f7d53] group-hover:border-[#2f7d53] group-hover:text-[#fffaf0]">+8%</span>
+        <div>
+            {header}
+            <StatCards stats={[
+                { label: 'Total sales', value: formatRs(current.totals.totalSales), icon: 'cash', ...change(current.totals.totalSales, previous.totals.totalSales, period) },
+                { label: 'Total orders', value: current.totals.totalOrders, icon: 'orders', ...change(current.totals.totalOrders, previous.totals.totalOrders, period) },
+                { label: 'Average order', value: formatRs(Math.round(current.totals.averageOrderValue)), icon: 'trend', ...change(current.totals.averageOrderValue, previous.totals.averageOrderValue, period) },
+                { label: 'Completed', value: current.totals.completedOrders, icon: 'check', note: `${current.totals.cancelledOrders} cancelled` },
+                { label: 'Live orders', value: liveTotal, icon: 'clock', note: `${live[0].count} waiting to start`, tone: live[0].count ? 'warn' : undefined },
+                { label: 'Today’s sales', value: formatRs(today), icon: 'cash', ...change(today, yesterday, 'yesterday') },
+            ]} />
+            <div className="grid gap-3.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                <SalesChart points={current.dailyTrend} />
+                <ItemShare items={current.topItems} total={current.totals.itemRevenue} />
+                <PopularItems items={current.topItems} />
+                <section className="panel">
+                    <header className="flex items-center justify-between border-b border-[#e5e8ec] px-4 py-3">
+                        <h2 className="text-[15px] font-semibold">Live order status</h2>
+                        <Link href="/admin/orders" className="text-sm font-medium text-brand-600">Manage</Link>
+                    </header>
+                    <div className="p-4">
+                        <div className="mb-4 flex h-2 gap-0.5 overflow-hidden rounded bg-[#e5e8ec]" aria-hidden="true">
+                            {live.filter((entry) => entry.count).map((entry) => <span key={entry.status} style={{ flex: entry.count, background: entry.color }} />)}
                         </div>
-                        <p className="text-4xl font-semibold mt-6 text-[#5a3a2e] group-hover:text-[#fffaf0]">{stats.employees}</p>
-                    </div>
-                </Link>
-                <Link href="/admin/branches" className="block h-full group">
-                    <div className="h-full min-h-[152px] rounded-3xl border border-[#e2d6c1] bg-[#f3e7d2] p-6 shadow-[0_12px_28px_rgba(90,58,46,0.08)] transition-colors duration-200 hover:bg-[#5a3a2e] hover:border-transparent">
-                        <div className="flex items-center justify-between">
-                            <p className="text-sm text-[#8b6f5f] group-hover:text-[#f3e7d2]">Total Branches</p>
-                            <div className="h-10 w-10 rounded-2xl border border-[#e2d6c1] bg-[#fff6e6] flex items-center justify-center text-[#5a3a2e] group-hover:bg-[#6d4a3b] group-hover:border-[#7f5d4d] group-hover:text-[#fffaf0]">
-                                <BuildingIcon className="h-5 w-5" />
-                            </div>
-                        </div>
-                        <p className="text-4xl font-semibold mt-6 text-[#5a3a2e] group-hover:text-[#fffaf0]">{stats.branches}</p>
-                    </div>
-                </Link>
-                <Link href="/admin/menu" className="block h-full group">
-                    <div className="h-full min-h-[152px] rounded-3xl border border-[#e2d6c1] bg-[#f3e7d2] p-6 shadow-[0_12px_28px_rgba(90,58,46,0.08)] transition-colors duration-200 hover:bg-[#5a3a2e] hover:border-transparent">
-                        <div className="flex items-center justify-between">
-                            <p className="text-sm text-[#8b6f5f] group-hover:text-[#f3e7d2]">Menu Items</p>
-                            <div className="h-10 w-10 rounded-2xl border border-[#e2d6c1] bg-[#fff6e6] flex items-center justify-center text-[#5a3a2e] group-hover:bg-[#6d4a3b] group-hover:border-[#7f5d4d] group-hover:text-[#fffaf0]">
-                                <MenuIcon className="h-5 w-5" />
-                            </div>
-                        </div>
-                        <p className="text-4xl font-semibold mt-6 text-[#5a3a2e] group-hover:text-[#fffaf0]">{stats.menuItems}</p>
-                    </div>
-                </Link>
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-3">
-                <div className="lg:col-span-2 rounded-3xl border border-[#e2d6c1] bg-[#fff6e6] p-6 shadow-[0_12px_28px_rgba(90,58,46,0.08)]">
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-lg font-semibold text-[#5a3a2e]">Sales Summary</h2>
-                        <span className="text-xs text-[#9b7d6b]">Last 7 days</span>
-                    </div>
-                    <div className="mt-8 grid grid-cols-4 items-end gap-6 h-40">
-                        {salesSummary.map((bar) => (
-                            <div key={bar.id} className="flex flex-col items-center gap-3">
-                                <div className="w-8 rounded-full bg-[#e6d8c6] overflow-hidden flex items-end" style={{ height: '100%' }}>
-                                    <div className="w-full rounded-full bg-[#5a3a2e]" style={{ height: `${bar.value}%` }} />
+                        <div className="grid grid-cols-2 gap-2.5">
+                            {live.map((entry) => (
+                                <div key={entry.status} className="rounded-lg bg-[#f5f7f9] p-3">
+                                    <p className="flex items-center gap-2 text-[13px]"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: entry.color }} />{entry.label}</p>
+                                    <p className="text-xl font-bold">{entry.count}</p>
                                 </div>
-                                <span className="text-xs text-[#8b6f5f]">{bar.label}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="space-y-6">
-                    <div className="rounded-3xl border border-[#e2d6c1] bg-[#fff6e6] p-6 shadow-[0_12px_28px_rgba(90,58,46,0.08)]">
-                        <div className="flex items-center justify-between mb-6">
-                            <h3 className="text-sm font-semibold text-[#5a3a2e]">Overview</h3>
-                            <button className="rounded-full border border-[#e2d6c1] px-3 py-1 text-xs text-[#8b6f5f]">
-                                View All
-                            </button>
-                        </div>
-                        <div className="flex items-center gap-6">
-                            <div
-                                className="relative h-24 w-24 rounded-full"
-                                style={{
-                                    background: 'conic-gradient(#5a3a2e 0 44%, #a98d79 0 77%, #cbbbaa 0 100%)',
-                                }}
-                            >
-                                <div className="absolute inset-3 rounded-full bg-[#fff6e6]" />
-                            </div>
-                            <div className="space-y-2">
-                                {overview.map((item) => (
-                                    <div key={item.label} className="flex items-center gap-2 text-xs text-[#6a4a3a]">
-                                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
-                                        <span className="w-20">{item.label}</span>
-                                        <span className="text-[#8b6f5f]">{item.value}</span>
-                                    </div>
-                                ))}
-                            </div>
+                            ))}
                         </div>
                     </div>
-
-                    <div className="rounded-3xl border border-[#e2d6c1] bg-[#fff6e6] p-6 shadow-[0_12px_28px_rgba(90,58,46,0.08)]">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs text-[#9b7d6b]">Today earnings</p>
-                                <p className="text-lg font-semibold text-[#5a3a2e] mt-1">{formatCurrency(todayEarnings)}</p>
-                            </div>
-                            <span className="rounded-full bg-[#d7eadf] px-2 py-1 text-xs font-semibold text-[#2f6b3f]">
-                                {formatPercent(earningsChange)}
-                            </span>
-                        </div>
-                        <div className="mt-6 h-24">
-                            <svg viewBox="0 0 200 80" className="w-full h-full">
-                                <defs>
-                                    <linearGradient id="earnings" x1="0" x2="0" y1="0" y2="1">
-                                        <stop offset="0%" stopColor="#8fbc9a" stopOpacity="0.7" />
-                                        <stop offset="100%" stopColor="#8fbc9a" stopOpacity="0" />
-                                    </linearGradient>
-                                </defs>
-                                <polyline
-                                    fill="url(#earnings)"
-                                    stroke="none"
-                                    points={earningsChart.area}
-                                />
-                                <polyline
-                                    fill="none"
-                                    stroke="#3c7a57"
-                                    strokeWidth="3"
-                                    points={earningsChart.line}
-                                />
-                                <circle cx={earningsChart.lastX} cy={earningsChart.lastY} r="4" fill="#3c7a57" />
-                            </svg>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div>
-                <h2 className="text-xl font-semibold text-[#5a3a2e] mb-4">Branches</h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                    {branches.map((branch) => (
-                        <div key={branch.id} className="rounded-3xl bg-[#5a3a2e] text-[#fffaf0] p-4 shadow-[0_12px_28px_rgba(90,58,46,0.2)]">
-                            <div className="rounded-2xl bg-[#f3e7d2] text-[#5a3a2e] p-4 text-center text-sm font-semibold shadow-[inset_0_0_0_1px_rgba(90,58,46,0.15)]">
-                                {branch.name.toLowerCase()}
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                </section>
             </div>
         </div>
-    );
-}
-
-function BuildingIcon({ className }: { className?: string }) {
-    return (
-        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-        </svg>
-    );
-}
-
-function BellIcon({ className }: { className?: string }) {
-    return (
-        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 01-6 0" />
-        </svg>
-    );
-}
-
-function MenuIcon({ className }: { className?: string }) {
-    return (
-        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
     );
 }

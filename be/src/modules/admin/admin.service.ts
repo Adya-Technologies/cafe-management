@@ -40,6 +40,10 @@ const serializeEmployee = (user: {
     updatedAt: user.updatedAt,
 });
 
+/** Calendar day in the server's timezone. The report range is in that timezone too, so using UTC here would misplace orders. */
+const localDateKey = (date: Date) =>
+    [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+
 export class AdminService {
     static async createEmployee(data: {
         email: string;
@@ -643,7 +647,7 @@ export class AdminService {
         const trendAccumulator: Record<string, { sales: number; orders: number }> = {};
 
         completedOrdersForTrend.forEach((order) => {
-            const key = order.createdAt.toISOString().split('T')[0];
+            const key = localDateKey(order.createdAt);
             const existing = trendAccumulator[key] || { sales: 0, orders: 0 };
 
             existing.sales += Number(order.totalAmount || 0);
@@ -658,7 +662,7 @@ export class AdminService {
             cursor <= filters.endDate;
             cursor.setDate(cursor.getDate() + 1)
         ) {
-            const key = cursor.toISOString().split('T')[0];
+            const key = localDateKey(cursor);
             const entry = trendAccumulator[key] || { sales: 0, orders: 0 };
 
             dailyTrend.push({
@@ -682,6 +686,7 @@ export class AdminService {
                 completedOrders,
                 cancelledOrders,
                 averageOrderValue: completedOrders > 0 ? totalSales / completedOrders : 0,
+                itemRevenue: Array.from(itemTotals.values()).reduce((sum, item) => sum + item.revenue, 0),
             },
             statusBreakdown,
             branchBreakdown,

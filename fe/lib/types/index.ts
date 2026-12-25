@@ -289,6 +289,8 @@ export interface ReportTotals {
     completedOrders: number;
     cancelledOrders: number;
     averageOrderValue: number;
+    /** Menu value of every item ordered in the period, before discounts. */
+    itemRevenue: number;
 }
 
 export interface BranchReport {

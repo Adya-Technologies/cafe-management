@@ -176,7 +176,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
 
             {isLoading || !order ? (
                 <div className="p-8 flex justify-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-purple-500"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand-500"></div>
                 </div>
             ) : (
                 <div className="text-gray-900">
@@ -247,7 +247,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
                                         </td>
                                         <td className="px-3 py-3 text-center">{item.quantity}</td>
                                         <td className="px-3 py-3 text-right">Rs. {Number(item.price ?? 0).toFixed(2)}</td>
-                                        <td className="px-3 py-3 text-right font-medium text-purple-400">
+                                        <td className="px-3 py-3 text-right font-medium text-brand-400">
                                             Rs. {(Number(item.price ?? 0) * item.quantity).toFixed(2)}
                                         </td>
                                     </tr>
@@ -271,7 +271,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
                             )}
                             <div className="flex justify-between items-center pt-2 border-t border-gray-100">
                                 <span className="text-gray-600">Total Amount</span>
-                                <span className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">
+                                <span className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-brand-300">
                                     Rs. {order.totalAmount.toFixed(2)}
                                 </span>
                             </div>
@@ -293,7 +293,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
                                             value: status,
                                             label: status
                                         }))}
-                                    className="flex-1 border-gray-300 bg-white text-gray-900 focus:border-purple-500"
+                                    className="flex-1 border-gray-300 bg-white text-gray-900 focus:border-brand-500"
                                 />
                                 <Button
                                     onClick={handleStatusUpdate}

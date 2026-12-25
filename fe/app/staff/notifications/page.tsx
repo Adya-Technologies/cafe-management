@@ -283,7 +283,7 @@ export default function StaffNotificationsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-col gap-1">
                     <h1 className="text-3xl font-bold text-black">Notifications</h1>
-                    <p className="text-sm text-[#8b6f5f]">Order updates and shared item activity across branches.</p>
+                    <p className="text-sm text-[#5b6472]">Order updates and shared item activity across branches.</p>
                 </div>
                 <Button
                     type="button"
@@ -301,7 +301,7 @@ export default function StaffNotificationsPage() {
             <Card variant="glass" className="shadow-xl border border-gray-800/60">
                 <CardHeader className="flex flex-row items-center justify-between gap-4">
                     <CardTitle>Order Notifications</CardTitle>
-                    <span className="text-sm text-[#8a6c61]">{orderNotifications.length} total</span>
+                    <span className="text-sm text-[#5b6472]">{orderNotifications.length} total</span>
                 </CardHeader>
                 <CardContent>
                     {isLoading ? (
@@ -309,7 +309,7 @@ export default function StaffNotificationsPage() {
                             <Spinner size="lg" />
                         </div>
                     ) : orderNotifications.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-[#e4d7c2] bg-[#fffaf0] p-6 text-sm text-[#8a6c61]">
+                        <div className="rounded-2xl border border-dashed border-[#e5e8ec] bg-[#ffffff] p-6 text-sm text-[#5b6472]">
                             No order activity yet.
                         </div>
                     ) : (
@@ -328,16 +328,16 @@ export default function StaffNotificationsPage() {
                                 return (
                                     <div
                                         key={getOrderNotificationKey(notification)}
-                                        className="rounded-xl border border-[#e4d7c2] bg-[#fffaf0] p-4"
+                                        className="rounded-xl border border-[#e5e8ec] bg-[#ffffff] p-4"
                                     >
-                                        <p className="text-sm font-semibold text-[#4e2f27]">Order {tokenLabel}</p>
-                                        <p className="mt-1 text-xs text-[#7a6a5f]" title={itemsLabel}>
+                                        <p className="text-sm font-semibold text-[#111727]">Order {tokenLabel}</p>
+                                        <p className="mt-1 text-xs text-[#5b6472]" title={itemsLabel}>
                                             {itemsLabel}
                                         </p>
-                                        <p className="text-xs text-[#7a6a5f]">
+                                        <p className="text-xs text-[#5b6472]">
                                             {statusLabel} • {notification.orderType?.toLowerCase().replace('_', ' ') ?? 'dine in'}
                                         </p>
-                                        <p className="text-xs text-[#9a8577]">{timeLabel}</p>
+                                        <p className="text-xs text-[#5b6472]">{timeLabel}</p>
                                     </div>
                                 );
                             })}
@@ -349,7 +349,7 @@ export default function StaffNotificationsPage() {
             <Card variant="glass" className="shadow-xl border border-gray-800/60">
                 <CardHeader className="flex flex-row items-center justify-between gap-4">
                     <CardTitle>Shared Item History</CardTitle>
-                    <span className="text-sm text-[#8a6c61]">{notifications.length} total</span>
+                    <span className="text-sm text-[#5b6472]">{notifications.length} total</span>
                 </CardHeader>
                 <CardContent>
                     {isLoading ? (
@@ -357,7 +357,7 @@ export default function StaffNotificationsPage() {
                             <Spinner size="lg" />
                         </div>
                     ) : notifications.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-[#e4d7c2] bg-[#fffaf0] p-6 text-sm text-[#8a6c61]">
+                        <div className="rounded-2xl border border-dashed border-[#e5e8ec] bg-[#ffffff] p-6 text-sm text-[#5b6472]">
                             No shared item activity yet.
                         </div>
                     ) : (
@@ -373,13 +373,13 @@ export default function StaffNotificationsPage() {
                                 return (
                                     <div
                                         key={getNotificationKey(notification)}
-                                        className="rounded-xl border border-[#e4d7c2] bg-[#fffaf0] p-4"
+                                        className="rounded-xl border border-[#e5e8ec] bg-[#ffffff] p-4"
                                     >
-                                        <p className="text-sm font-semibold text-[#4e2f27]" title={itemsLabel}>
+                                        <p className="text-sm font-semibold text-[#111727]" title={itemsLabel}>
                                             {itemsLabel}
                                         </p>
-                                        <p className="mt-1 text-xs text-[#7a6a5f]">Used at {branchLabel}</p>
-                                        <p className="text-xs text-[#9a8577]">{timeLabel}</p>
+                                        <p className="mt-1 text-xs text-[#5b6472]">Used at {branchLabel}</p>
+                                        <p className="text-xs text-[#5b6472]">{timeLabel}</p>
                                     </div>
                                 );
                             })}

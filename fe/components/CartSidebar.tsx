@@ -53,7 +53,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
                                 <p className="text-black text-lg font-semibold mb-2">Your cart is empty</p>
                                 <p className="text-gray-600">Add some delicious items from the menu</p>
                                 <button
-                                    className="mt-6 px-6 py-2 border-2 border-purple-600 text-purple-600 rounded-full font-medium hover:bg-purple-600 hover:text-white transition-all"
+                                    className="mt-6 px-6 py-2 border-2 border-brand-600 text-brand-600 rounded-full font-medium hover:bg-brand-600 hover:text-white transition-all"
                                     onClick={onClose}
                                 >
                                     Browse Menu
@@ -86,7 +86,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
                                             <div>
                                                 <div className="flex justify-between items-start">
                                                     <h3 className="text-black font-semibold line-clamp-1">{item.menuItem.name}</h3>
-                                                    <p className="text-purple-600 font-bold ml-2">
+                                                    <p className="text-brand-600 font-bold ml-2">
                                                         Rs. {(item.menuItem.price * item.quantity).toFixed(2)}
                                                     </p>
                                                 </div>
@@ -135,7 +135,7 @@ export default function CartSidebar({ isOpen, onClose }: CartSidebarProps) {
                                 <span>Rs. {total.toFixed(2)}</span>
                             </div>
                             <Link href="/checkout" onClick={onClose} className="block w-full">
-                                <Button fullWidth size="lg" className="bg-purple-600 hover:bg-purple-700 shadow-md">
+                                <Button fullWidth size="lg" className="bg-brand-600 hover:bg-brand-700 shadow-md">
                                     Proceed to Checkout
                                 </Button>
                             </Link>

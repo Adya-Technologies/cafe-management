@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/operations/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { categoryService } from '@/lib/api/category-service';
 import { branchService } from '@/lib/api/branch-service';
@@ -149,8 +150,8 @@ export default function CategoriesPage() {
 
     if (isLoading) {
         return (
-            <div className="min-h-[70vh] bg-[#efe8cf] px-4 py-6">
-                <div className="mx-auto max-w-6xl rounded-md border border-[#e3dcc4] bg-[#efe8cf] p-5">
+            <div className="min-h-[70vh] bg-[#f5f7f9] px-4 py-6">
+                <div className="mx-auto max-w-6xl rounded-md border border-[#e5e8ec] bg-[#f5f7f9] p-5">
                     <div className="flex h-64 items-center justify-center">
                         <Spinner size="lg" />
                     </div>
@@ -160,7 +161,7 @@ export default function CategoriesPage() {
     }
 
     return (
-        <div className="min-h-[70vh] bg-[#efe8cf] px-4 py-6">
+        <div>
             <Toast
                 message={toast.message}
                 type={toast.type}
@@ -168,26 +169,20 @@ export default function CategoriesPage() {
                 onClose={() => setToast({ ...toast, isVisible: false })}
             />
 
-            <div className="mx-auto max-w-6xl rounded-md border border-[#e3dcc4] bg-[#efe8cf] p-5">
-                <div className="mb-6 flex flex-col gap-2">
-                    <p className="text-xl font-semibold leading-tight text-[#1f1c17]">Menu Setup</p>
-                    <h1 className="text-3xl font-bold leading-tight text-[#15120f]">Categories</h1>
-                    <p className="text-sm text-[#6b5c4f]">
-                        Create reusable categories per branch and share them across your organization.
-                    </p>
-                </div>
+            <div>
+                <PageHeader title="Categories" description="Group menu items, and share groups between branches." />
 
                 <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_1.4fr] gap-6">
-                    <div className="rounded-xl border border-[#d7c5a8] bg-[#f7efdf] p-5">
-                        <h2 className="text-lg font-semibold text-[#3a261f] mb-4">Create Category</h2>
+                    <div className="panel p-5">
+                        <h2 className="text-lg font-semibold text-[#111727] mb-4">Create Category</h2>
                         <CategoryForm onSubmit={handleCreate} isLoading={isSaving} />
                     </div>
 
-                    <div className="rounded-xl border border-[#d7c5a8] bg-[#f7efdf] p-5">
+                    <div className="panel p-5">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
                             <div>
-                                <h2 className="text-lg font-semibold text-[#3a261f]">Existing Categories</h2>
-                                <p className="text-sm text-[#6b5c4f]">
+                                <h2 className="text-lg font-semibold text-[#111727]">Existing Categories</h2>
+                                <p className="text-sm text-[#5b6472]">
                                     {categories.length} total
                                 </p>
                             </div>
@@ -198,7 +193,7 @@ export default function CategoriesPage() {
                                     value={activeBranchId}
                                     onChange={(e) => setActiveBranchId(e.target.value)}
                                     disabled={isManager}
-                                    className="w-full rounded-lg border border-[#5b3629] bg-[#5b3629] px-3 py-2 text-sm font-medium text-[#f8efe1] outline-none disabled:cursor-not-allowed disabled:opacity-70"
+                                    className="w-full rounded-lg border border-[#d5dae1] bg-brand-600 px-3 py-2 text-sm font-medium text-[#ffffff] outline-none disabled:cursor-not-allowed disabled:opacity-70"
                                 >
                                     {isManager && currentBranchId
                                         ? branches
@@ -223,7 +218,7 @@ export default function CategoriesPage() {
                         </div>
 
                         {categories.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-[#d7c5a8] bg-[#fffaf0] p-8 text-center text-[#6b5c4f]">
+                            <div className="rounded-xl border border-dashed border-[#e5e8ec] bg-[#ffffff] p-8 text-center text-[#5b6472]">
                                 No categories found for this branch.
                             </div>
                         ) : (
@@ -237,13 +232,13 @@ export default function CategoriesPage() {
                                     return (
                                         <div
                                             key={category.id}
-                                            className="rounded-lg border border-[#e0d0b7] bg-[#fffaf0] p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                                            className="rounded-lg border border-[#e5e8ec] bg-[#ffffff] p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
                                         >
                                             <div>
-                                                <p className="text-lg font-semibold text-[#2e1f18]">
+                                                <p className="text-lg font-semibold text-[#111727]">
                                                     {category.name}
                                                 </p>
-                                                <p className="text-xs text-[#7a6a5f]">
+                                                <p className="text-xs text-[#5b6472]">
                                                     Owner: {category.branch?.name || 'Unknown branch'}
                                                 </p>
                                                 {isSharedFromOther && (
@@ -252,7 +247,7 @@ export default function CategoriesPage() {
                                                     </p>
                                                 )}
                                                 {!isSharedFromOther && sharedCount > 0 && (
-                                                    <p className="text-xs text-[#6b5c4f]">
+                                                    <p className="text-xs text-[#5b6472]">
                                                         Shared with {sharedCount} branch{sharedCount === 1 ? '' : 'es'}
                                                     </p>
                                                 )}
@@ -295,7 +290,6 @@ export default function CategoriesPage() {
                         onSubmit={handleUpdate}
                         isLoading={isSaving}
                         isEdit
-                        theme="dark"
                     />
                 )}
             </Modal>

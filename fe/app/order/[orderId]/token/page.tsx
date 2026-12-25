@@ -48,7 +48,7 @@ export default function TokenPage() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center" style={{ background: '#f6fbfa' }}>
+            <div className="min-h-screen flex items-center justify-center" style={{ background: '#f5fafe' }}>
                 <Spinner size="lg" />
             </div>
         );
@@ -57,7 +57,7 @@ export default function TokenPage() {
     if (!order) return null;
 
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden" style={{ background: '#f6fbfa' }}>
+        <div className="min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden" style={{ background: '#f5fafe' }}>
             <style jsx>{`
                 @keyframes token-pulse {
                     0%, 100% {
@@ -142,14 +142,14 @@ export default function TokenPage() {
                     <div className="gradient-border p-1 rounded-3xl shadow-2xl token-pulse">
                         <div className="bg-white rounded-[22px] py-16 px-8 relative overflow-hidden">
                             {/* Shimmer effect */}
-                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500/5 to-transparent"
+                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-brand-500/5 to-transparent"
                                 style={{
                                     animation: 'shimmer 3s infinite',
                                     backgroundSize: '1000px 100%'
                                 }}>
                             </div>
 
-                            <span className="token-number relative text-8xl font-black text-transparent bg-clip-text bg-gradient-to-br from-purple-600 via-indigo-600 to-pink-600">
+                            <span className="token-number relative text-8xl font-black text-transparent bg-clip-text bg-gradient-to-br from-brand-600 via-brand-500 to-brand-400">
                                 {order.tokenNumber}
                             </span>
                         </div>
@@ -170,12 +170,12 @@ export default function TokenPage() {
 
                 <div className="flex flex-col gap-4 action-buttons">
                     <Link href={`/order/${orderId}/track`}>
-                        <Button fullWidth size="lg" className="bg-purple-600 hover:bg-purple-700 shadow-lg shadow-purple-600/20">
+                        <Button fullWidth size="lg" className="bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20">
                             Track Order Status
                         </Button>
                     </Link>
                     <Link href={`/menu/${order.branchId}`}>
-                        <button className="w-full text-center py-2 text-gray-500 hover:text-purple-600 font-medium transition-colors">
+                        <button className="w-full text-center py-2 text-gray-500 hover:text-brand-600 font-medium transition-colors">
                             Back to Menu
                         </button>
                     </Link>

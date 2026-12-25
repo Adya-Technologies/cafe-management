@@ -94,7 +94,7 @@ export default function CheckoutPage() {
     if (items.length === 0) return null;
 
     return (
-        <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8" style={{ background: '#f6fbfa' }}>
+        <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8" style={{ background: '#f5fafe' }}>
             <Toast
                 message={toast.message}
                 type={toast.type}
@@ -122,7 +122,7 @@ export default function CheckoutPage() {
                                         <p className="font-bold text-gray-900">Rs. {(item.menuItem.price * item.quantity).toFixed(2)}</p>
                                     </div>
                                 ))}
-                                <div className="pt-4 flex justify-between items-center text-xl font-bold text-purple-600 border-t border-gray-900">
+                                <div className="pt-4 flex justify-between items-center text-xl font-bold text-brand-600 border-t border-gray-900">
                                     <span>Total</span>
                                     <span>Rs. {getTotal().toFixed(2)}</span>
                                 </div>
@@ -150,7 +150,7 @@ export default function CheckoutPage() {
                                                 className={cn(
                                                     "px-4 py-2 rounded-lg font-medium transition-all text-sm",
                                                     orderType === type
-                                                        ? "bg-purple-600 text-white shadow-md"
+                                                        ? "bg-brand-600 text-white shadow-md"
                                                         : "bg-gray-100 text-gray-900 hover:bg-gray-200"
                                                 )}
                                             >
@@ -170,7 +170,7 @@ export default function CheckoutPage() {
                                         }
                                     }}
                                     placeholder="Enter your name"
-                                    className="bg-gray-50 border-gray-200 text-black focus:border-purple-500 focus:ring-purple-500/20"
+                                    className="bg-gray-50 border-gray-200 text-black focus:border-brand-500 focus:ring-brand-500/20"
                                     labelClassName="text-gray-700 font-medium"
                                     error={customerErrors.name}
                                     required={orderType === OrderType.TAKEAWAY}
@@ -186,7 +186,7 @@ export default function CheckoutPage() {
                                         }
                                     }}
                                     placeholder="Enter your phone number"
-                                    className="bg-gray-50 border-gray-200 text-black focus:border-purple-500 focus:ring-purple-500/20"
+                                    className="bg-gray-50 border-gray-200 text-black focus:border-brand-500 focus:ring-brand-500/20"
                                     labelClassName="text-gray-700 font-medium"
                                     error={customerErrors.phone}
                                     required={orderType === OrderType.TAKEAWAY}
@@ -199,13 +199,13 @@ export default function CheckoutPage() {
                             isLoading={isLoading}
                             fullWidth
                             size="lg"
-                            className="bg-purple-600 hover:bg-purple-700 shadow-lg shadow-purple-600/20"
+                            className="bg-brand-600 hover:bg-brand-700 shadow-lg shadow-brand-600/20"
                         >
                             Place Order
                         </Button>
 
                         <Link href={`/menu/${branchId}`} className="block">
-                            <button className="w-full text-center py-2 text-gray-900 hover:text-purple-600 font-medium transition-colors">
+                            <button className="w-full text-center py-2 text-gray-900 hover:text-brand-600 font-medium transition-colors">
                                 Continue Shopping
                             </button>
                         </Link>

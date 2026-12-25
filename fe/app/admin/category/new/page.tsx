@@ -11,7 +11,7 @@ export default function CategoryRedirectPage() {
     }, [router]);
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-[#efe8cf] text-[#5a3a2e]">
+        <div className="min-h-screen flex items-center justify-center bg-[#f5f7f9] text-[#111727]">
             Redirecting to categories...
         </div>
     );

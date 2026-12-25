@@ -81,7 +81,7 @@ export default function DashboardPage() {
     return () => clearInterval(interval);
   }, [currentBranchId]);
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#f8fafc', fontFamily: 'Bricolage Grotesque, sans-serif' }}>
+    <div className="min-h-screen" style={{ backgroundColor: '#f8fafc', fontFamily: 'inherit' }}>
       <div className="max-w-7xl mx-auto bg-white min-h-screen relative">
 
         {/* Sticky Header */}
@@ -106,7 +106,7 @@ export default function DashboardPage() {
                 <input
                   type="text"
                   placeholder="Search for dishes, restaurants..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all duration-200"
+                  className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all duration-200"
                 />
               </div>
             </div>
@@ -161,7 +161,7 @@ export default function DashboardPage() {
                 <button className="px-6 py-2.5 bg-gray-900 text-white rounded-full text-sm font-medium hover:bg-gray-800 transition-all duration-200 hover:shadow-lg">
                   Waffles
                 </button>
-                <button className="px-6 py-2.5 bg-gray-900 text-white rounded-full text-sm font-medium border-2 border-blue-500 hover:bg-gray-800 transition-all duration-200 hover:shadow-lg">
+                <button className="px-6 py-2.5 bg-gray-900 text-white rounded-full text-sm font-medium border-2 border-brand-500 hover:bg-gray-800 transition-all duration-200 hover:shadow-lg">
                   Live Orders
                 </button>
               </div>
@@ -172,8 +172,8 @@ export default function DashboardPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-lg transition-all duration-300">
                   <div className="flex items-center justify-between mb-4">
-                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-12 h-12 bg-brand-100 rounded-lg flex items-center justify-center">
+                      <svg className="w-6 h-6 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                       </svg>
                     </div>
@@ -181,7 +181,7 @@ export default function DashboardPage() {
                   </div>
                   <h3 className="text-2xl font-bold text-gray-900">
                     {isLoading ? (
-                      <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       stats.totalOrders
                     )}
@@ -200,7 +200,7 @@ export default function DashboardPage() {
                   </div>
                   <h3 className="text-2xl font-bold text-gray-900">
                     {isLoading ? (
-                      <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       `Rs ${stats.revenue.toLocaleString()}`
                     )}
@@ -210,8 +210,8 @@ export default function DashboardPage() {
 
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-lg transition-all duration-300">
                   <div className="flex items-center justify-between mb-4">
-                    <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                      <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-12 h-12 bg-brand-100 rounded-lg flex items-center justify-center">
+                      <svg className="w-6 h-6 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                       </svg>
                     </div>
@@ -219,7 +219,7 @@ export default function DashboardPage() {
                   </div>
                   <h3 className="text-2xl font-bold text-gray-900">
                     {isLoading ? (
-                      <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       stats.customers
                     )}
@@ -238,7 +238,7 @@ export default function DashboardPage() {
                   </div>
                   <h3 className="text-2xl font-bold text-gray-900">
                     {isLoading ? (
-                      <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       stats.menuItems || '--'
                     )}
@@ -259,7 +259,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="text-3xl font-bold text-gray-900 mb-2">
                     {isLoading ? (
-                      <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       activeOrders.length
                     )}
@@ -277,7 +277,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="text-3xl font-bold text-gray-900 mb-2">
                     {isLoading ? (
-                      <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       completedToday.length
                     )}
@@ -290,13 +290,13 @@ export default function DashboardPage() {
               <div className="mt-6 bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-gray-900">Average Wait Time</h3>
-                  <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-5 h-5 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
                 <div className="text-3xl font-bold text-gray-900 mb-2">
                   {isLoading ? (
-                    <div className="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
                   ) : (
                     <>
                       {stats.averageWaitTime} <span className="text-lg font-normal text-gray-600">min</span>
@@ -316,8 +316,8 @@ export default function DashboardPage() {
                   {[1, 2, 3, 4, 5].map((order) => (
                     <div key={order} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-all duration-200">
                       <div className="flex items-center space-x-4">
-                        <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                          <span className="text-sm font-medium text-blue-600">#00{order}</span>
+                        <div className="w-10 h-10 bg-brand-100 rounded-full flex items-center justify-center">
+                          <span className="text-sm font-medium text-brand-600">#00{order}</span>
                         </div>
                         <div>
                           <p className="font-medium text-gray-900" style={{ fontFamily: 'Jakarta Sans, sans-serif' }}>Order #{order}</p>
@@ -342,7 +342,7 @@ export default function DashboardPage() {
                 <h3 className="text-xl font-semibold text-gray-900 mb-6">Quick Actions</h3>
 
                 <div className="space-y-3">
-                  <button className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-all duration-200">
+                  <button className="w-full py-3 bg-brand-600 text-white rounded-lg font-semibold hover:bg-brand-700 transition-all duration-200">
                     New Order
                   </button>
                   <button className="w-full py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-all duration-200">

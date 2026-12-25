@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/operations/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { format, startOfDay, startOfWeek, subHours } from 'date-fns';
 import { orderService } from '@/lib/api/order-service';
@@ -17,7 +18,7 @@ import { formatBranchLabel } from '@/lib/utils/format';
 import { formatOrderItemName, isToppingOrderItem } from '@/lib/utils/order-items';
 
 type DateFilter = 'TODAY' | 'LAST_24H' | 'THIS_WEEK' | 'ALL' | 'CUSTOM';
-type OrderView = 'LIVE' | 'COMPLETED' | 'CANCELLED';
+type OrderView = 'ALL' | 'LIVE' | 'COMPLETED' | 'CANCELLED';
 type LiveStatusFilter =
     | 'ALL'
     | OrderStatus.PENDING
@@ -70,7 +71,7 @@ export default function AdminOrdersPage() {
         } catch {
             setToast({ message: 'Unable to load branches', type: 'error', isVisible: true });
         }
-    }, [branchFilter, managerBranchId]);
+    }, [branchFilter, selectedBranchId]);
 
     const loadOrders = useCallback(async () => {
         setIsLoading(true);
@@ -81,7 +82,7 @@ export default function AdminOrdersPage() {
                     ? OrderStatus.COMPLETED
                     : orderView === 'CANCELLED'
                         ? OrderStatus.CANCELLED
-                        : statusFilter === 'ALL'
+                        : orderView === 'ALL' || statusFilter === 'ALL'
                             ? undefined
                             : statusFilter;
             const data = await orderService.getOrders({
@@ -104,6 +105,22 @@ export default function AdminOrdersPage() {
         }
     }, [branchFilter, dateFilter, customStartDate, customEndDate, managerBranchId, orderView, statusFilter]);
 
+    // The search box in the top bar looks through every order, not just the current filters.
+    useEffect(() => {
+        const applySearch = (term: string) => {
+            setSearchTerm(term);
+            if (!term) return;
+            setOrderView('ALL');
+            setDateFilter('ALL');
+            setIsDetailView(false);
+        };
+        const handleSearch = (event: Event) => applySearch((event as CustomEvent<string>).detail);
+
+        applySearch(new URLSearchParams(window.location.search).get('search') ?? '');
+        window.addEventListener('orders:search', handleSearch);
+        return () => window.removeEventListener('orders:search', handleSearch);
+    }, []);
+
     useEffect(() => {
         void loadBranches();
     }, [loadBranches]);
@@ -114,6 +131,7 @@ export default function AdminOrdersPage() {
 
     const filteredOrders = useMemo(() => {
         const scopedOrders = orders.filter((order) => {
+            if (orderView === 'ALL') return true;
             if (orderView === 'COMPLETED') return order.status === OrderStatus.COMPLETED;
             if (orderView === 'CANCELLED') return order.status === OrderStatus.CANCELLED;
             if (!LIVE_ORDER_STATUSES.includes(order.status)) return false;
@@ -129,7 +147,7 @@ export default function AdminOrdersPage() {
         return [...scopedOrders].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     }, [orderView, orders, statusFilter, searchTerm]);
 
-    const viewTitle = orderView === 'LIVE'
+    const viewTitle = orderView === 'ALL' ? 'All Orders' : orderView === 'LIVE'
         ? 'Live Orders'
         : orderView === 'COMPLETED'
             ? 'Completed Orders'
@@ -281,7 +299,7 @@ export default function AdminOrdersPage() {
     }, []);
 
     return (
-        <div className="min-h-screen bg-[#fff9e5] p-6 font-sans">
+        <div className="w-full">
             <Toast
                 message={toast.message}
                 type={toast.type}
@@ -291,7 +309,7 @@ export default function AdminOrdersPage() {
 
             {/* Header Section */}
             <div className="mb-6">
-                <h1 className="text-4xl font-bold text-[#4e2f27] mb-6">Orders</h1>
+                <PageHeader title="Orders" description="Follow live orders and look up past ones." />
 
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="relative w-full max-w-sm">
@@ -302,10 +320,10 @@ export default function AdminOrdersPage() {
                         </div>
                         <input
                             type="text"
-                            placeholder="Search by order number"
+                            placeholder="Order number or customer"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="block w-full pl-10 pr-3 py-2 border-0 rounded-lg bg-white shadow-sm ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-amber-500 text-sm"
+                            className="block w-full pl-10 pr-3 py-2 border-0 rounded-lg bg-white shadow-sm ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-inset focus:ring-brand-500 text-sm"
                         />
                     </div>
 
@@ -325,7 +343,8 @@ export default function AdminOrdersPage() {
                             }
                             className="min-w-[150px] border-0 bg-red-900 shadow-sm rounded-lg"
                         /> */}
-                        <div className="flex bg-white rounded-lg shadow-sm p-1 border border-gray-100 overflow-x-auto">
+                        <div className="flex gap-1 overflow-x-auto rounded-lg border border-[#e5e8ec] bg-white p-1">
+                            <FilterChip active={orderView === 'ALL'} label="All" onClick={() => { setOrderView('ALL'); setIsDetailView(false); }} />
                             <FilterChip active={orderView === 'LIVE'} label="Live" onClick={() => { setOrderView('LIVE'); setIsDetailView(false); }} />
                             <FilterChip active={orderView === 'COMPLETED'} label="Completed" onClick={() => { setOrderView('COMPLETED'); setIsDetailView(false); }} />
                             <FilterChip active={orderView === 'CANCELLED'} label="Cancelled" onClick={() => { setOrderView('CANCELLED'); setIsDetailView(false); }} />
@@ -335,7 +354,7 @@ export default function AdminOrdersPage() {
 
                 {/* Date Filters */}
                 <div className="mt-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="flex flex-wrap bg-white rounded-lg shadow-sm p-1 border border-gray-100 gap-1">
+                    <div className="flex flex-wrap gap-1 rounded-lg border border-[#e5e8ec] bg-white p-1">
                         <FilterChip active={dateFilter === 'TODAY'} label="Today" onClick={() => setDateFilter('TODAY')} />
                         <FilterChip active={dateFilter === 'LAST_24H'} label="24h" onClick={() => setDateFilter('LAST_24H')} />
                         <FilterChip active={dateFilter === 'THIS_WEEK'} label="Week" onClick={() => setDateFilter('THIS_WEEK')} />
@@ -346,21 +365,21 @@ export default function AdminOrdersPage() {
                     {dateFilter === 'CUSTOM' && (
                         <div className="flex items-center gap-2 animate-in fade-in slide-in-from-right-2 duration-200">
                             <div className="flex flex-col">
-                                <span className="text-[10px] text-[#6f584f] font-semibold uppercase ml-1">From</span>
+                                <span className="text-[10px] text-[#5b6472] font-semibold uppercase ml-1">From</span>
                                 <input
                                     type="date"
                                     value={customStartDate}
                                     onChange={(e) => setCustomStartDate(e.target.value)}
-                                    className="px-3 py-1.5 border-0 rounded-lg bg-white shadow-sm ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-amber-500 text-xs text-[#4e2f27]"
+                                    className="px-3 py-1.5 border-0 rounded-lg bg-white shadow-sm ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-brand-500 text-xs text-[#111727]"
                                 />
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-[10px] text-[#6f584f] font-semibold uppercase ml-1">To</span>
+                                <span className="text-[10px] text-[#5b6472] font-semibold uppercase ml-1">To</span>
                                 <input
                                     type="date"
                                     value={customEndDate}
                                     onChange={(e) => setCustomEndDate(e.target.value)}
-                                    className="px-3 py-1.5 border-0 rounded-lg bg-white shadow-sm ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-amber-500 text-xs text-[#4e2f27]"
+                                    className="px-3 py-1.5 border-0 rounded-lg bg-white shadow-sm ring-1 ring-inset ring-gray-200 focus:ring-2 focus:ring-brand-500 text-xs text-[#111727]"
                                 />
                             </div>
                         </div>
@@ -374,71 +393,75 @@ export default function AdminOrdersPage() {
                     <Spinner size="lg" />
                 </div>
             ) : filteredOrders.length === 0 ? (
-                <div className="py-16 text-center bg-white rounded-2xl shadow-sm">
-                    <p className="text-[#6f584f] text-lg">No orders match these filters.</p>
+                <div className="panel py-16 text-center">
+                    <p className="text-sm text-[#5b6472]">No orders match these filters.</p>
                 </div>
             ) : !isDetailView ? (
                 /* Table List View */
-                <div className="overflow-x-auto">
-                    <table className="w-full border-separate border-spacing-y-2">
+                <div className="panel overflow-x-auto">
+                    <table className="w-full min-w-[760px]">
                         <thead>
                             <tr className="text-left">
-                                <th className="px-4 py-3 font-semibold text-[#4e2f27]">Order Number</th>
-                                <th className="px-4 py-3 font-semibold text-[#4e2f27]">Date and time</th>
-                                <th className="px-4 py-3 font-semibold text-[#4e2f27]">Item</th>
-                                <th className="px-4 py-3 font-semibold text-[#4e2f27]">Total</th>
-                                <th className="px-4 py-3 font-semibold text-[#4e2f27]">Payment</th>
-                                <th className="px-4 py-3 font-semibold text-[#4e2f27]">Status</th>
-                                <th className="px-4 py-3 font-semibold text-[#4e2f27]">Action</th>
+                                <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Order Number</th>
+                                <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Date and time</th>
+                                <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Item</th>
+                                <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Total</th>
+                                <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Payment</th>
+                                <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Status</th>
+                                <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Action</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filteredOrders.map((order) => (
                                 <tr
                                     key={order.id}
-                                    className="bg-transparent border-b border-[#e5d9c0] hover:bg-gray-50/50 transition-colors cursor-pointer"
+                                    className="border-t border-[#e5e8ec] hover:bg-[#f5f7f9] transition-colors cursor-pointer"
                                     onClick={() => {
                                         setSelectedOrderId(order.id);
                                         // setIsDetailView(true); // Let them use the "view" button specifically if wanted, or just clicking row.
                                     }}
                                 >
-                                    <td className="px-4 py-4 text-sm font-medium text-[#4e2f27]">
-                                        Ord- {order.tokenNumber ? String(order.tokenNumber).padStart(4, '0') : order.id.slice(-4)}
+                                    <td className="px-4 py-3 text-sm font-medium text-[#111727]">
+                                        #{order.tokenNumber ? String(order.tokenNumber).padStart(4, '0') : order.id.slice(-4)}
                                         {order.table && (
-                                            <div className="text-xs font-normal text-[#6f584f]">Table {order.table.label}</div>
+                                            <div className="text-xs font-normal text-[#5b6472]">Table {order.table.label}</div>
                                         )}
                                     </td>
-                                    <td className="px-4 py-4 text-xs text-[#6f584f]">
+                                    <td className="px-4 py-3 text-xs text-[#5b6472]">
                                         <div>{format(new Date(order.createdAt), 'MMM d, yyyy')}</div>
                                         <div className="text-gray-400">{format(new Date(order.createdAt), 'hh:mm a')}</div>
                                     </td>
-                                    <td className="px-4 py-4 text-sm text-[#6f584f]">
+                                    <td className="px-4 py-3 text-sm text-[#5b6472]">
                                         {order.items.length > 0 ? (
                                             <span className="cursor-help underline decoration-dotted" title={order.items.map(i => `${formatOrderItemName(i, { prefixTopping: true })} x${i.quantity}`).join(', ')}>
                                                 Order Details
                                             </span>
                                         ) : 'No items'}
                                     </td>
-                                    <td className="px-4 py-4 text-sm font-semibold text-[#4e2f27]">Rs. {order.totalAmount.toFixed(0)}</td>
-                                    <td className="px-4 py-4 text-sm text-[#6f584f]">{paymentMethodLabel(order.paymentMethod)}</td>
-                                    <td className="px-4 py-4">
-                                        <span className={`px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${order.status === OrderStatus.COMPLETED ? 'bg-[#50ff99] text-[#1f5a36]' :
-                                            order.status === OrderStatus.CANCELLED ? 'bg-red-100 text-red-700' :
-                                                'bg-amber-100 text-amber-700'
+                                    <td className="px-4 py-3 text-sm font-semibold text-[#111727]">Rs. {order.totalAmount.toFixed(0)}</td>
+                                    <td className="px-4 py-3 text-sm text-[#5b6472]">{paymentMethodLabel(order.paymentMethod)}</td>
+                                    <td className="px-4 py-3">
+                                        <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${order.status === OrderStatus.COMPLETED ? 'bg-[#d6f2e1] text-[#14603a]' :
+                                            order.status === OrderStatus.CANCELLED ? 'bg-[#fde0e3] text-[#9b1c2c]' :
+                                                'bg-[#fff0c2] text-[#6e4a00]'
                                             }`}>
                                             {statusLabel(order.status)}
                                         </span>
                                     </td>
-                                    <td className="px-4 py-4">
+                                    <td className="px-4 py-3">
                                         <div className="flex items-center gap-2">
                                             <button
-                                                className="p-1.5 bg-blue shadow-sm border border-gray-100 rounded text-gray-900 hover:text-blue-500"
+                                                className="p-1.5 bg-white shadow-sm border border-gray-100 rounded text-gray-900 hover:text-blue-500"
+                                                aria-label="Edit order"
+                                                title="Edit order"
                                                 onClick={(e) => { e.stopPropagation(); setModalOrderId(order.id); }}
                                             >
                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                                             </button>
                                             <button
                                                 className="p-1.5 bg-white shadow-sm border border-gray-100 rounded text-gray-900 hover:text-green-900"
+                                                aria-label="View order"
+                                                title="View order"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     setSelectedOrderId(order.id);
@@ -471,46 +494,48 @@ export default function AdminOrdersPage() {
                 /* Detail View */
                 <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-300">
                     {/* Summary Row */}
-                    <div className="overflow-x-auto">
-                        <table className="w-full">
+                    <div className="panel overflow-x-auto">
+                        <table className="w-full min-w-[760px]">
                             <thead>
                                 <tr className="text-left">
-                                    <th className="px-4 py-3 font-semibold text-[#4e2f27]">Order Number</th>
-                                    <th className="px-4 py-3 font-semibold text-[#4e2f27]">Date and time</th>
-                                    <th className="px-4 py-3 font-semibold text-[#4e2f27]">Item</th>
-                                    <th className="px-4 py-3 font-semibold text-[#4e2f27]">Total</th>
-                                    <th className="px-4 py-3 font-semibold text-[#4e2f27]">Payment</th>
-                                    <th className="px-4 py-3 font-semibold text-[#4e2f27]">Status</th>
-                                    <th className="px-4 py-3 font-semibold text-[#4e2f27]">Action</th>
+                                    <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Order Number</th>
+                                    <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Date and time</th>
+                                    <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Item</th>
+                                    <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Total</th>
+                                    <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Payment</th>
+                                    <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Status</th>
+                                    <th className="px-4 py-3 text-xs font-medium text-[#5b6472]">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr className="bg-transparent">
-                                    <td className="px-4 py-4 text-sm font-medium text-[#4e2f27]">
-                                        Ord- {selectedOrder.tokenNumber ? String(selectedOrder.tokenNumber).padStart(4, '0') : selectedOrder.id.slice(-4)}
+                                <tr className="border-t border-[#e5e8ec]">
+                                    <td className="px-4 py-3 text-sm font-medium text-[#111727]">
+                                        #{selectedOrder.tokenNumber ? String(selectedOrder.tokenNumber).padStart(4, '0') : selectedOrder.id.slice(-4)}
                                         {selectedOrder.table && (
-                                            <div className="text-xs font-normal text-[#6f584f]">Table {selectedOrder.table.label}</div>
+                                            <div className="text-xs font-normal text-[#5b6472]">Table {selectedOrder.table.label}</div>
                                         )}
                                     </td>
-                                    <td className="px-4 py-4 text-xs text-[#6f584f]">
+                                    <td className="px-4 py-3 text-xs text-[#5b6472]">
                                         <div>{format(new Date(selectedOrder.createdAt), 'MMM d, yyyy')}</div>
                                         <div className="text-gray-400">{format(new Date(selectedOrder.createdAt), 'hh:mm a')}</div>
                                     </td>
-                                    <td className="px-4 py-4 text-sm text-[#6f584f]">Order Details</td>
-                                    <td className="px-4 py-4 text-sm font-semibold text-[#4e2f27]">Rs. {selectedOrder.totalAmount.toFixed(0)}</td>
-                                    <td className="px-4 py-4 text-sm text-[#6f584f]">{paymentMethodLabel(selectedOrder.paymentMethod)}</td>
-                                    <td className="px-4 py-4">
-                                        <span className={`px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${selectedOrder.status === OrderStatus.COMPLETED ? 'bg-[#50ff99] text-[#1f5a36]' :
-                                            selectedOrder.status === OrderStatus.CANCELLED ? 'bg-red-100 text-red-700' :
-                                                'bg-amber-100 text-amber-700'
+                                    <td className="px-4 py-3 text-sm text-[#5b6472]">Order Details</td>
+                                    <td className="px-4 py-3 text-sm font-semibold text-[#111727]">Rs. {selectedOrder.totalAmount.toFixed(0)}</td>
+                                    <td className="px-4 py-3 text-sm text-[#5b6472]">{paymentMethodLabel(selectedOrder.paymentMethod)}</td>
+                                    <td className="px-4 py-3">
+                                        <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${selectedOrder.status === OrderStatus.COMPLETED ? 'bg-[#d6f2e1] text-[#14603a]' :
+                                            selectedOrder.status === OrderStatus.CANCELLED ? 'bg-[#fde0e3] text-[#9b1c2c]' :
+                                                'bg-[#fff0c2] text-[#6e4a00]'
                                             }`}>
                                             {statusLabel(selectedOrder.status)}
                                         </span>
                                     </td>
-                                    <td className="px-4 py-4">
+                                    <td className="px-4 py-3">
                                         <div className="flex items-center gap-2">
                                             <button
-                                                className="p-1 (x bg-white shadow-sm border border-gray-100 rounded text-gray-900 hover:text-blue-500"
+                                                className="p-1.5 bg-white shadow-sm border border-gray-100 rounded text-gray-900 hover:text-blue-500"
+                                                aria-label="Back to all orders"
+                                                title="Back to all orders"
                                                 onClick={() => setIsDetailView(false)}
                                             >
                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
@@ -523,48 +548,48 @@ export default function AdminOrdersPage() {
                     </div>
 
                     <div className="space-y-4">
-                        <h3 className="text-xl font-bold text-[#3d4a8e]">Order Details</h3>
+                        <h3 className="text-xl font-bold text-[#111727]">Order Details</h3>
 
                         <div className="flex flex-col lg:flex-row gap-6">
                             {/* Food Details Card */}
-                            <div className="flex-1 rounded-[24px] bg-[#633225] p-6 text-white shadow-xl flex flex-col">
+                            <div className="flex-1 panel p-5 flex flex-col">
                                 <h4 className="text-lg font-bold mb-6">Food Details</h4>
                                 <div className="flex-1 space-y-3 overflow-y-auto max-h-[300px] pr-2 custom-scrollbar">
                                     {selectedOrder.items.length > 0 ? (
                                         selectedOrder.items.map((item, idx) => (
                                             <div key={idx} className="flex justify-between items-start gap-4 text-sm">
-                                                <div className="flex items-center gap-2 text-[#f1e6db]">
+                                                <div className="flex items-center gap-2">
                                                     <span>{formatOrderItemName(item, { prefixTopping: true })} x{item.quantity}</span>
                                                     {isToppingOrderItem(item) && (
-                                                        <span className="rounded-full bg-[#f3ddad] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#5b3629]">
+                                                        <span className="rounded-full bg-[#fff0c2] px-2 py-0.5 text-xs font-medium text-[#6e4a00]">
                                                             Topping
                                                         </span>
                                                     )}
                                                 </div>
-                                                <span className="shrink-0 font-medium">Rs {(item.price * item.quantity).toFixed(0)}</span>
+                                                <span className="shrink-0 font-medium">Rs. {(item.price * item.quantity).toFixed(0)}</span>
                                             </div>
                                         ))
                                     ) : (
-                                        <p className="text-xs text-[#f1e6db] italic opacity-60">No food items found.</p>
+                                        <p className="text-xs italic opacity-60">No food items found.</p>
                                     )}
                                 </div>
-                                <div className="pt-6 mt-4 border-t border-white/20">
+                                <div className="pt-6 mt-4 border-t border-[#e5e8ec]">
                                     <div className="flex justify-between items-center text-lg font-bold">
                                         <span>Total Bill</span>
-                                        <span>Rs {selectedOrder.totalAmount.toFixed(0)}</span>
+                                        <span>Rs. {selectedOrder.totalAmount.toFixed(0)}</span>
                                     </div>
-                                    <p className="text-[10px] text-[#f1e6db] mt-1 opacity-70">Incl. all taxes & charges</p>
+                                    <p className="text-xs mt-1 opacity-70">Incl. all taxes & charges</p>
                                 </div>
                             </div>
 
                             {/* Bill Details Card */}
-                            <div className="w-full lg:w-[400px] rounded-[24px] bg-[#633225] p-6 text-white shadow-xl flex flex-col justify-between">
+                            <div className="w-full lg:w-[400px] panel p-5 flex flex-col justify-between">
                                 <div>
                                     <div className="flex justify-between items-start mb-8">
                                         <h4 className="text-lg font-bold">Bill Details</h4>
                                         <button
                                             onClick={handleShare}
-                                            className="flex items-center gap-2 px-3 py-1.5 bg-white text-gray-800 rounded-lg text-xs font-semibold shadow-sm hover:bg-gray-100 transition-colors"
+                                            className="flex items-center gap-2 px-3 py-1.5 border border-[#d5dae1] bg-white text-gray-800 rounded-lg text-xs font-semibold shadow-sm hover:bg-gray-100 transition-colors"
                                         >
                                             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" /></svg>
                                             Share
@@ -572,28 +597,28 @@ export default function AdminOrdersPage() {
                                     </div>
                                     <div className="space-y-4">
                                         <div className="flex justify-between items-center text-sm">
-                                            <span className="text-[#f1e6db]">Subtotal</span>
-                                            <span>Rs {selectedOrderSubtotal.toFixed(0)}</span>
+                                            <span className="">Subtotal</span>
+                                            <span>Rs. {selectedOrderSubtotal.toFixed(0)}</span>
                                         </div>
                                         {selectedOrderDiscountAmount > 0 && (
-                                            <div className="flex justify-between items-center text-sm text-[#b6f2c7]">
+                                            <div className="flex justify-between items-center text-sm text-[#15703f]">
                                                 <span>Discount ({formatDiscountPercentage(selectedOrder.discountPercentage)})</span>
-                                                <span>- Rs {selectedOrderDiscountAmount.toFixed(0)}</span>
+                                                <span>- Rs. {selectedOrderDiscountAmount.toFixed(0)}</span>
                                             </div>
                                         )}
                                         <div className="flex justify-between items-center text-sm">
-                                            <span className="text-[#f1e6db]">Delivery Fee</span>
-                                            <span>Rs {selectedOrderDelivery.toFixed(0)}</span>
+                                            <span className="">Delivery Fee</span>
+                                            <span>Rs. {selectedOrderDelivery.toFixed(0)}</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="pt-8 mt-4 border-t border-white/20">
+                                <div className="pt-8 mt-4 border-t border-[#e5e8ec]">
                                     <div className="flex justify-between items-center text-lg font-bold">
                                         <span>Total Bill</span>
-                                        <span>Rs {selectedOrder.totalAmount.toFixed(0)}</span>
+                                        <span>Rs. {selectedOrder.totalAmount.toFixed(0)}</span>
                                     </div>
-                                    <p className="text-[10px] text-[#f1e6db] mt-2 opacity-70">Incl. all taxes & charges</p>
+                                    <p className="text-xs mt-2 opacity-70">Incl. all taxes & charges</p>
                                 </div>
                             </div>
                         </div>
@@ -619,40 +644,40 @@ function OrderCard({ order, selected, onSelect }: { order: Order; selected: bool
             type="button"
             onClick={() => onSelect(order.id)}
             className={`w-full rounded-xl border p-3 text-left transition ${selected
-                ? 'border-[#2f8fff] bg-[#633225] shadow-lg'
-                : 'border-[#cdbfa8] bg-[#6d3a2a] hover:border-[#ab9980]'
+                ? 'border-brand-300 bg-brand-600 shadow-lg'
+                : 'border-[#e5e8ec] bg-brand-600 hover:border-[#e5e8ec]'
                 }`}
         >
             <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                     <div>
-                        <p className="text-xs font-semibold text-[#f2ddca]">Order ID #{order.id.slice(-6)}</p>
-                        <p className="mt-1 text-[11px] text-[#e7d5c8]">
+                        <p className="text-xs font-semibold text-[#ffffff]">Order ID #{order.id.slice(-6)}</p>
+                        <p className="mt-1 text-[11px] text-[#ffffff]">
                             {format(new Date(order.createdAt), 'hh:mm a')} | {format(new Date(order.createdAt), 'dd MMM yyyy')}
                         </p>
                     </div>
-                    <Badge className="border-0 bg-white text-[#6d3a2a] shadow-none">{statusLabel(order.status)}</Badge>
+                    <Badge className="border-0 bg-white text-[#111727] shadow-none">{statusLabel(order.status)}</Badge>
                 </div>
 
                 <div>
                     <p className="text-3xl font-semibold leading-tight text-white">{order.customerName || 'Guest'}</p>
                 </div>
 
-                <div className="rounded-md bg-[#8b6654]/50 px-2 py-1">
+                <div className="rounded-md bg-brand-600/50 px-2 py-1">
                     <div className="space-y-1">
                         {lineItems.map((item) => (
-                            <div key={item.id} className="flex items-start justify-between gap-2 text-xs text-[#f4e8de]">
+                            <div key={item.id} className="flex items-start justify-between gap-2 text-xs text-[#ffffff]">
                                 <span className="min-w-0 flex-1 break-words leading-tight">{formatOrderItemName(item, { prefixTopping: true })}</span>
                                 <span className="shrink-0">x{item.quantity}</span>
                             </div>
                         ))}
                         {extraItemsCount > 0 && (
-                            <p className="text-[11px] text-[#f4e8de]">+{extraItemsCount} more</p>
+                            <p className="text-[11px] text-[#ffffff]">+{extraItemsCount} more</p>
                         )}
                     </div>
                 </div>
 
-                <div className="flex items-end justify-between text-xs text-[#f2ddca]">
+                <div className="flex items-end justify-between text-xs text-[#ffffff]">
                     <div>
                         <p>Branch</p>
                         <p className="text-sm font-semibold text-white">{order.branch?.name || '--'}</p>
@@ -669,18 +694,14 @@ function OrderCard({ order, selected, onSelect }: { order: Order; selected: bool
 
 function FilterChip({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
     return (
-        <Button
-            size="sm"
-            variant={active ? 'secondary' : 'outline'}
+        <button
+            type="button"
+            aria-pressed={active}
             onClick={onClick}
-            className={
-                active
-                    ? 'border border-[#633225] bg-[#633225] text-white shadow-md'
-                    : 'border-[#c8bda7] bg-[#f5efdf] text-[#5e4338]'
-            }
+            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ${active ? 'bg-[#111727] text-[#ffffff]' : 'text-[#5b6472] hover:bg-[#f5f7f9]'}`}
         >
             {label}
-        </Button>
+        </button>
     );
 }
 
@@ -689,9 +710,9 @@ function statusLabel(status: OrderStatus) {
         case OrderStatus.READY:
             return 'Ready';
         case OrderStatus.COMPLETED:
-            return 'Order Completed';
+            return 'Completed';
         case OrderStatus.CANCELLED:
-            return 'Order Cancelled';
+            return 'Cancelled';
         case OrderStatus.CANCELLATION_PENDING:
             return 'Cancellation Pending';
         case OrderStatus.PREPARING:
@@ -721,7 +742,7 @@ function paymentMethodLabel(paymentMethod?: PaymentMethod | string) {
 }
 
 function formatCurrency(value: number) {
-    return `Rs ${value.toFixed(2)}`;
+    return `Rs. ${value.toFixed(2)}`;
 }
 
 function formatDiscountPercentage(value: number) {

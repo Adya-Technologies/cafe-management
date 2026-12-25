@@ -205,7 +205,7 @@ function PublicMenuPageContent() {
     }
 
     return (
-        <div className="min-h-screen pb-24 p-4" style={{ background: '#f6fbfa' }}>
+        <div className="min-h-screen pb-24 p-4" style={{ background: '#f5fafe' }}>
             <Toast
                 message={toast.message}
                 type={toast.type}
@@ -261,7 +261,7 @@ function PublicMenuPageContent() {
                                 <h2 className="text-xl font-semibold text-black leading-tight">{branch.name}</h2>
                                 <p className="text-xs text-gray-800">{branch.location}</p>
                                 {tableLabel && (
-                                    <span className="mt-1 inline-block rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">
+                                    <span className="mt-1 inline-block rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-700">
                                         Table {tableLabel}
                                     </span>
                                 )}
@@ -274,7 +274,7 @@ function PublicMenuPageContent() {
                             >
                                 <ShoppingCartIcon className="h-6 w-6" />
                                 {cartItemCount > 0 && (
-                                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-purple-600 rounded-full -translate-x-1/4 -translate-y-1/4">
+                                    <span className="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white bg-brand-600 rounded-full -translate-x-1/4 -translate-y-1/4">
                                         {cartItemCount}
                                     </span>
                                 )}
@@ -286,7 +286,7 @@ function PublicMenuPageContent() {
                                 {categories.map((cat) => (
                                     <button
                                         key={cat}
-                                        className={`chip ${selectedCategory === cat ? 'bg-purple-600 text-gra' : ''}`}
+                                        className={`chip ${selectedCategory === cat ? 'chip-active' : ''}`}
                                         onClick={() => setSelectedCategory(cat)}
                                     >
                                         {formatCategoryLabel(cat)}
@@ -368,7 +368,7 @@ function PublicMenuPageContent() {
                                                     type="button"
                                                     onClick={imageSrc ? () => handleOpenImagePreview(item) : undefined}
                                                     disabled={!imageSrc}
-                                                    className={`flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-gray-100 shadow-sm ring-1 ring-black/5 transition-all sm:h-16 sm:w-16 ${imageSrc ? 'cursor-pointer hover:ring-2 hover:ring-purple-500' : 'cursor-default'}`}
+                                                    className={`flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-gray-100 shadow-sm ring-1 ring-black/5 transition-all sm:h-16 sm:w-16 ${imageSrc ? 'cursor-pointer hover:ring-2 hover:ring-brand-500' : 'cursor-default'}`}
                                                     aria-label={imageSrc ? `Preview image for ${item.name}` : `${item.name} has no image preview`}
                                                 >
                                                     {imageSrc ? (
@@ -594,7 +594,7 @@ function LiveOrdersSection({ branchId }: { branchId: string }) {
                         <div>
                             <div className="flex items-center gap-2 mb-1">
                                 <span className="text-sm font-medium text-gray-900">Token</span>
-                                <span className="text-2xl font-bold text-purple-600">
+                                <span className="text-2xl font-bold text-brand-600">
                                     #{order.tokenNumber || '---'}
                                 </span>
                             </div>
@@ -631,7 +631,7 @@ function LiveOrdersSection({ branchId }: { branchId: string }) {
 
             <button
                 onClick={loadOrders}
-                className="w-full py-3 text-sm font-medium text-purple-600 bg-purple-50 rounded-xl hover:bg-purple-100 transition-colors"
+                className="w-full py-3 text-sm font-medium text-brand-600 bg-brand-50 rounded-xl hover:bg-brand-100 transition-colors"
             >
                 Refresh Status
             </button>

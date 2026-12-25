@@ -307,10 +307,10 @@ export default function MenuItemForm({
 
     const isLightTheme = theme === 'light';
     const inputClassName = isLightTheme
-        ? 'border-gray-300 bg-white text-black placeholder:text-black/70 focus:border-blue-500 focus:ring-blue-500/20'
+        ? 'border-gray-300 bg-white text-black placeholder:text-black/70 focus:border-brand-500 focus:ring-brand-500/20'
         : undefined;
     const labelClassName = isLightTheme ? 'text-black' : undefined;
-    const blackLabelClassName = 'menu-item-black-label text-center';
+    const blackLabelClassName = 'menu-item-black-label';
     const updateToppingRow = (id: string, field: 'name' | 'price', value: string) => {
         setToppingRows((previous) =>
             previous.map((row) => row.id === id ? { ...row, [field]: value } : row)
@@ -418,8 +418,8 @@ export default function MenuItemForm({
                         className={cn(
                             'block w-full rounded-lg border px-3 py-2 shadow-sm transition-colors focus:outline-none focus:ring-2',
                             isLightTheme
-                                ? 'border-gray-300 bg-white text-black placeholder:text-black/70 focus:border-blue-500 focus:ring-blue-500/20'
-                                : 'border-gray-700 bg-gray-900/50 text-white placeholder-white/70 focus:border-purple-500 focus:ring-purple-500/20'
+                                ? 'border-gray-300 bg-white text-black placeholder:text-black/70 focus:border-brand-500 focus:ring-brand-500/20'
+                                : 'border-gray-700 bg-gray-900/50 text-white placeholder-white/70 focus:border-brand-500 focus:ring-brand-500/20'
                         )}
                         rows={3}
                         placeholder="Delicious beef burger with cheese..."
@@ -459,7 +459,7 @@ export default function MenuItemForm({
                     <Input
                         label="Price"
                         floatingLabel={!isLightTheme}
-                        labelClassName={cn(labelClassName, 'text-center')}
+                        labelClassName={labelClassName}
                         className={cn(inputClassName, 'no-number-spinner')}
                         type="number"
                         step="0.01"
@@ -519,9 +519,9 @@ export default function MenuItemForm({
                                 type="button"
                                 onClick={addToppingRow}
                                 className={cn(
-                                    'inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-[0.08em] transition-colors sm:text-sm',
+                                    'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:text-sm',
                                     isLightTheme
-                                        ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                                        ? 'border border-[#d5dae1] bg-white text-[#111727] hover:bg-[#f5f7f9]'
                                         : 'bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
                                 )}
                             >
@@ -545,7 +545,7 @@ export default function MenuItemForm({
                                                 type="text"
                                                 value={row.name}
                                                 onChange={(event) => updateToppingRow(row.id, 'name', event.target.value)}
-                                                className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-black shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                                className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-black shadow-sm transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                                             />
                                         </div>
                                         <div>
@@ -558,7 +558,7 @@ export default function MenuItemForm({
                                                 step="0.01"
                                                 value={row.price}
                                                 onChange={(event) => updateToppingRow(row.id, 'price', event.target.value)}
-                                                className="no-number-spinner block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-black shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                                                className="no-number-spinner block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-black shadow-sm transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                                             />
                                         </div>
                                         <div className="flex items-end">
@@ -585,7 +585,7 @@ export default function MenuItemForm({
                     <Checkbox
                         label="Transferable to other branches"
                         labelClassName={cn('text-sm sm:text-base', labelClassName)}
-                        className={isLightTheme ? 'border-gray-300 bg-white text-black focus:ring-blue-500/20' : undefined}
+                        className={isLightTheme ? 'border-gray-300 bg-white text-black focus:ring-brand-500/20' : undefined}
                         id="transferable"
                         checked={isTransferable}
                         onChange={(event) => {
@@ -627,8 +627,8 @@ export default function MenuItemForm({
                                                 className={cn(
                                                     'h-4 w-4 rounded focus:ring-2 transition-colors cursor-pointer',
                                                     isLightTheme
-                                                        ? 'border-gray-300 bg-white text-black focus:ring-blue-500/20'
-                                                        : 'border-gray-700 bg-gray-900/50 text-purple-600 focus:ring-purple-500/20'
+                                                        ? 'border-gray-300 bg-white text-black focus:ring-brand-500/20'
+                                                        : 'border-gray-700 bg-gray-900/50 text-brand-600 focus:ring-brand-500/20'
                                                 )}
                                                 checked={checked}
                                                 onChange={() => {
@@ -664,8 +664,8 @@ export default function MenuItemForm({
                         className={cn(
                             'block w-full rounded-lg border px-3 py-2 shadow-sm transition-colors file:mr-4 file:rounded file:border-0 file:px-3 file:py-1 file:text-sm file:font-medium focus:outline-none focus:ring-2',
                             isLightTheme
-                                ? 'border-gray-300 bg-white text-black file:bg-gray-100 file:text-black hover:file:bg-gray-200 focus:border-blue-500 focus:ring-blue-500/20'
-                                : 'border-gray-700 bg-gray-900/50 text-white file:bg-gray-700 file:text-white hover:file:bg-gray-600 focus:border-purple-500 focus:ring-purple-500/20'
+                                ? 'border-gray-300 bg-white text-black file:bg-gray-100 file:text-black hover:file:bg-gray-200 focus:border-brand-500 focus:ring-brand-500/20'
+                                : 'border-gray-700 bg-gray-900/50 text-white file:bg-gray-700 file:text-white hover:file:bg-gray-600 focus:border-brand-500 focus:ring-brand-500/20'
                         )}
                     />
                     {initialData?.imageUrl && (
@@ -679,7 +679,7 @@ export default function MenuItemForm({
                     <Checkbox
                         label="Available"
                         labelClassName={labelClassName}
-                        className={isLightTheme ? 'border-gray-300 bg-white text-black focus:ring-blue-500/20' : undefined}
+                        className={isLightTheme ? 'border-gray-300 bg-white text-black focus:ring-brand-500/20' : undefined}
                         {...register('available')}
                     />
                 </div>

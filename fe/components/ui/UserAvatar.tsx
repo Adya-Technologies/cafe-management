@@ -26,7 +26,7 @@ export default function UserAvatar({
     return (
         <div
             className={cn(
-                'relative flex items-center justify-center overflow-hidden rounded-full bg-[#5a3a2e] text-[#fffaf0]',
+                'relative flex items-center justify-center overflow-hidden rounded-full bg-brand-600 text-[#ffffff]',
                 className
             )}
         >

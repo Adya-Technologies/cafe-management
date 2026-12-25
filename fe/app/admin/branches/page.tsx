@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/operations/ui';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -76,8 +77,8 @@ export default function BranchesPage() {
 
     if (isLoading) {
         return (
-            <div className="min-h-[70vh] bg-[#efe8cf] px-4 py-6">
-                <div className="mx-auto max-w-7xl rounded-md border border-[#e3dcc4] bg-[#efe8cf] p-5">
+            <div className="min-h-[70vh] bg-[#f5f7f9] px-4 py-6">
+                <div className="mx-auto max-w-7xl rounded-md border border-[#e5e8ec] bg-[#f5f7f9] p-5">
                     <div className="flex h-64 items-center justify-center">
                         <Spinner size="lg" />
                     </div>
@@ -87,7 +88,7 @@ export default function BranchesPage() {
     }
 
     return (
-        <div className="min-h-[70vh] bg-[#efe8cf] px-4 py-6">
+        <div>
             <Toast
                 message={toast.message}
                 type={toast.type}
@@ -95,69 +96,55 @@ export default function BranchesPage() {
                 onClose={() => setToast({ ...toast, isVisible: false })}
             />
 
-            <div className="mx-auto max-w-7xl rounded-md border border-[#e3dcc4] bg-[#efe8cf] p-3 sm:p-5">
-                <div className="mb-6 flex items-start justify-between gap-3">
-                    <div>
-                        <p className="text-xl font-semibold leading-tight text-[#1f1c17]">Dashboard</p>
-                        <h1 className="mt-2 text-3xl font-bold leading-tight text-[#15120f]">Select a Branch</h1>
-                    </div>
+            <div>
+                <PageHeader title="Branches" description="Locations, table QR codes and branch details.">
                     <Link href="/admin/branches/new">
-                        <Button className="bg-[#6b3b2f] text-[#f7f3e6] hover:bg-[#5d3127]">
-                            <PlusIcon className="mr-2 h-5 w-5" />
-                            Add Branch
+                        <Button size="sm">
+                            <PlusIcon className="h-4 w-4" />
+                            Add branch
                         </Button>
                     </Link>
-                </div>
+                </PageHeader>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                     {branches.map((branch) => (
-                        <div key={branch.id} className="rounded-lg bg-[#643427] p-4 shadow-[0_1px_6px_rgba(0,0,0,0.22)]">
+                        <div key={branch.id} className="panel flex flex-col p-4">
                             <Link href={`/admin/branches/${branch.id}`} className="block">
-                                <div className="mb-4 rounded-md bg-[#f4f3ef] p-8 text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)]">
+                                <div className="mb-3 flex h-36 items-center justify-center rounded-md bg-[#f5f7f9]">
                                     {branch.qrCode ? (
                                         <Image
                                             src={branch.qrCode}
                                             alt={`${branch.name} QR Code`}
                                             width={104}
                                             height={104}
-                                            className="mx-auto h-[104px] w-[104px] rounded object-contain"
+                                            className="h-[104px] w-[104px] rounded object-contain"
                                         />
                                     ) : (
-                                        <p className="truncate text-xl font-semibold text-[#1d1a16]">{branch.name}</p>
+                                        <span className="text-sm text-[#5b6472]">No QR code yet</span>
                                     )}
                                 </div>
+                                <p className="truncate text-base font-semibold">{branch.name}</p>
+                                <p className="truncate text-sm text-[#5b6472]">{branch.location}</p>
                             </Link>
-
-                            <p className="truncate px-1 text-2xl font-semibold text-[#f1e8d6]">
-                                {branch.name}, {branch.location}
-                            </p>
 
                             <div className="mt-4 flex gap-2">
                                 <Link href={`/admin/branches/${branch.id}/tables`} className="flex-1">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="w-full border-[#eadcc7] text-white hover:bg-[#73463a]"
-                                    >
+                                    <Button size="sm" variant="outline" className="w-full">
                                         Tables
                                     </Button>
                                 </Link>
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="flex-1 border-[#eadcc7] text-white hover:bg-[#73463a]"
-                                    onClick={() => handleDownloadQR(branch)}
-                                >
-                                    <DownloadIcon className="mr-1.5 h-4 w-4" />
+                                <Button size="sm" variant="outline" className="flex-1" onClick={() => handleDownloadQR(branch)}>
+                                    <DownloadIcon className="h-4 w-4" />
                                     QR
                                 </Button>
                                 <Button
-                                    variant="danger"
+                                    variant="outline"
                                     size="sm"
                                     className="px-3"
+                                    aria-label={`Delete ${branch.name}`}
                                     onClick={() => setDeleteConfirm(branch.id)}
                                 >
-                                    <TrashIcon className="h-4 w-4" />
+                                    <TrashIcon className="h-4 w-4 text-[#b42336]" />
                                 </Button>
                             </div>
                         </div>
@@ -165,11 +152,11 @@ export default function BranchesPage() {
                 </div>
 
                 {branches.length === 0 && (
-                    <div className="rounded-lg border border-[#d4c9ab] bg-[#f3ebd2] py-16 text-center">
-                        <p className="text-2xl font-semibold text-[#2a241d]">No branches found</p>
-                        <p className="mt-2 text-[#56473a]">Create your first branch to get started.</p>
+                    <div className="rounded-lg border border-[#e5e8ec] bg-[#f5f7f9] py-16 text-center">
+                        <p className="text-2xl font-semibold text-[#111727]">No branches found</p>
+                        <p className="mt-2 text-[#111727]">Create your first branch to get started.</p>
                         <Link href="/admin/branches/new">
-                            <Button className="mt-6 bg-[#6b3b2f] text-[#f7f3e6] hover:bg-[#5d3127]">
+                            <Button className="mt-6 bg-brand-600 text-[#ffffff] hover:bg-brand-700">
                                 <PlusIcon className="mr-2 h-5 w-5" />
                                 Add Branch
                             </Button>

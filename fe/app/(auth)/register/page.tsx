@@ -10,6 +10,7 @@ import { useAuthStore } from '@/lib/store/auth-store';
 import { registerSchema, RegisterFormData } from '@/lib/utils/validation';
 import { UserRole } from '@/lib/types';
 import Button from '@/components/ui/Button';
+import BrandMark from '@/components/ui/BrandMark';
 import Input from '@/components/ui/Input';
 
 export default function RegisterPage() {
@@ -54,13 +55,13 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 relative overflow-hidden">
+        <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 relative overflow-hidden">
             {/* Animated background elements */}
             <div className="absolute inset-0 overflow-hidden">
                 <div className="absolute -inset-[10px] opacity-50">
-                    <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-indigo-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
-                    <div className="absolute top-1/2 left-1/4 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-1000" />
-                    <div className="absolute bottom-1/4 right-1/3 w-96 h-96 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-500" />
+                    <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-brand-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
+                    <div className="absolute top-1/2 left-1/4 w-96 h-96 bg-brand-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-1000" />
+                    <div className="absolute bottom-1/4 right-1/3 w-96 h-96 bg-brand-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-500" />
                 </div>
             </div>
 
@@ -69,7 +70,8 @@ export default function RegisterPage() {
                 <div className="glass-card p-8 rounded-2xl shadow-2xl">
                     {/* Header */}
                     <div className="text-center mb-8">
-                        <h1 className="text-3xl font-bold bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent mb-2">
+                        <BrandMark className="mx-auto mb-5 h-10 w-auto text-brand-400" />
+                        <h1 className="text-3xl font-bold bg-gradient-to-r from-brand-300 to-brand-400 bg-clip-text text-transparent mb-2">
                             Create Account
                         </h1>
                         <p className="text-gray-400">Join our cafe management system</p>
@@ -109,7 +111,7 @@ export default function RegisterPage() {
                             <label className="text-sm text-gray-400">Role</label>
                             <select
                                 {...register('role')}
-                                className="w-full rounded-lg border border-gray-700 bg-gray-900/50 px-4 py-3 text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:border-purple-500 focus:ring-purple-500/30"
+                                className="w-full rounded-lg border border-gray-700 bg-gray-900/50 px-4 py-3 text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:border-brand-500 focus:ring-brand-500/30"
                             >
                                 <option value={UserRole.ADMIN}>Admin</option>
                                 <option value={UserRole.MANAGER}>Manager</option>
@@ -136,7 +138,7 @@ export default function RegisterPage() {
                             Already have an account?{' '}
                             <Link
                                 href="/login"
-                                className="text-purple-400 hover:text-purple-300 font-medium transition-colors"
+                                className="text-brand-400 hover:text-brand-300 font-medium transition-colors"
                             >
                                 Sign in
                             </Link>

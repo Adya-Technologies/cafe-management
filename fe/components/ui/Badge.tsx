@@ -24,6 +24,7 @@ export default function Badge({ className, variant = 'default', size = 'sm', ...
     return (
         <span
             className={cn(
+                `badge badge-${variant}`,
                 'inline-flex items-center rounded-full font-semibold border backdrop-blur-sm',
                 variants[variant],
                 sizes[size],

@@ -15,7 +15,7 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
                     <input
                         type="checkbox"
                         className={cn(
-                            'h-4 w-4 rounded border-gray-700 bg-gray-900/50 text-purple-600 focus:ring-purple-500/20 focus:ring-2 transition-colors cursor-pointer',
+                            'h-4 w-4 rounded border-gray-700 bg-gray-900/50 text-brand-600 focus:ring-brand-500/20 focus:ring-2 transition-colors cursor-pointer',
                             error ? 'border-red-500' : 'border-gray-700',
                             className
                         )}

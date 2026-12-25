@@ -53,6 +53,7 @@ export const reportService = {
                 completedOrders: normalizeNumber(data.totals.completedOrders),
                 cancelledOrders: normalizeNumber(data.totals.cancelledOrders),
                 averageOrderValue: normalizeNumber(data.totals.averageOrderValue),
+                itemRevenue: normalizeNumber(data.totals.itemRevenue),
             },
             statusBreakdown: normalizeStatusBreakdown(data.statusBreakdown),
             branchBreakdown: data.branchBreakdown.map((branch) => ({

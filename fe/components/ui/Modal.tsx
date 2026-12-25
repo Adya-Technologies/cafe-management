@@ -41,7 +41,7 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md', f
         dark: {
             container: 'bg-gray-900 border-gray-700',
             header: 'border-gray-700',
-            title: 'text-white',
+            title: 'text-[var(--text-primary)]',
             close: 'text-gray-400 hover:text-white',
         },
         light: {

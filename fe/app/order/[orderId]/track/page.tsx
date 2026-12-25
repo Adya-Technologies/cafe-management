@@ -42,7 +42,7 @@ export default function OrderTrackingPage() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex items-center justify-center" style={{ background: '#f6fbfa' }}>
+            <div className="min-h-screen flex items-center justify-center" style={{ background: '#f5fafe' }}>
                 <Spinner size="lg" />
             </div>
         );
@@ -60,7 +60,7 @@ export default function OrderTrackingPage() {
     const displayToken = order.tokenNumber ?? order.id.slice(0, 8);
 
     return (
-        <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8" style={{ background: '#f6fbfa' }}>
+        <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8" style={{ background: '#f5fafe' }}>
             <div className="max-w-xl mx-auto space-y-8">
                 <div className="text-center">
                     <h1 className="text-3xl font-bold text-gray-900 mb-2">Order Status</h1>
@@ -78,7 +78,7 @@ export default function OrderTrackingPage() {
                             const isCurrent = index === currentStepIndex;
 
                             return (
-                                <div key={step} className="flex flex-col items-center px-2" style={{ background: '#f6fbfa' }}>
+                                <div key={step} className="flex flex-col items-center px-2" style={{ background: '#f5fafe' }}>
                                     <div className={`
                                         w-8 h-8 rounded-full flex items-center justify-center mb-2 transition-colors duration-300
                                         ${isCompleted ? 'bg-green-500 text-white shadow-md' : 'bg-gray-200 text-gray-400'}
@@ -114,7 +114,7 @@ export default function OrderTrackingPage() {
                             </div>
                             <div className="text-right">
                                 <p className="text-sm font-medium text-gray-500">Total Amount</p>
-                                <p className="text-2xl font-bold text-purple-600">Rs. {order.totalAmount.toFixed(2)}</p>
+                                <p className="text-2xl font-bold text-brand-600">Rs. {order.totalAmount.toFixed(2)}</p>
                             </div>
                         </div>
 
@@ -140,7 +140,7 @@ export default function OrderTrackingPage() {
 
                 <div className="text-center">
                     <Link href={`/menu/${order.branchId}`}>
-                        <Button className="bg-purple-600 hover:bg-purple-700 shadow-md">Place Another Order</Button>
+                        <Button className="bg-brand-600 hover:bg-brand-700 shadow-md">Place Another Order</Button>
                     </Link>
                 </div>
             </div>

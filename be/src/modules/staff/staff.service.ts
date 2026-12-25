@@ -19,6 +19,7 @@ export class StaffService {
                     },
                 },
                 branch: true,
+                table: true,
             },
             orderBy: { createdAt: 'asc' },
         });

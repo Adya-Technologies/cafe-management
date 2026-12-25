@@ -33,12 +33,12 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                         ref={ref}
                         type={isPassword ? (showPassword ? 'text' : 'password') : type}
                         className={cn(
-                            'w-full rounded-lg border bg-gray-900/50 px-4 py-3 text-white transition-all duration-200 focus:outline-none focus:ring-2',
+                            'w-full rounded-lg border bg-gray-900/50 px-4 py-3 text-[var(--text-primary)] transition-all duration-200 focus:outline-none focus:ring-2',
                             floatingLabel ? 'peer placeholder-transparent' : 'placeholder:text-gray-400',
                             isPassword && 'pr-12',
                             error
                                 ? 'border-red-500 focus:border-red-500 focus:ring-red-500/30'
-                                : 'border-gray-700 focus:border-purple-500 focus:ring-purple-500/30',
+                                : 'border-gray-700 focus:border-brand-500 focus:ring-brand-500/30',
                             className
                         )}
                         placeholder={props.placeholder || label || ' '}
@@ -56,7 +56,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                                 error
                                     ? 'text-red-400'
                                     : focused
-                                        ? 'text-purple-400'
+                                        ? 'text-brand-400'
                                         : 'text-gray-400',
                                 labelClassName
                             )}

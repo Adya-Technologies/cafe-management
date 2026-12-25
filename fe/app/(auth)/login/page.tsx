@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import Image from 'next/image';
 import Link from 'next/link';
 import { authService } from '@/lib/api/auth-service';
 import { useAuthStore } from '@/lib/store/auth-store';
@@ -64,30 +65,18 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-white relative overflow-hidden">
-            {/* Animated background elements */}
-            <div className="absolute inset-0 overflow-hidden">
-                <div className="absolute -inset-[10px] opacity-50">
-                    <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
-                    <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-indigo-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-1000" />
-                    <div className="absolute bottom-1/4 left-1/3 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-500" />
-                </div>
-            </div>
-
-            {/* Login card */}
-            <div className="w-full max-w-md relative z-10 animate-slide-up">
-                <div className="glass-card p-8 rounded-2xl shadow-2xl">
-                    {/* Header */}
-                    <div className="text-center mb-8">
-                        <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-indigo-400 bg-clip-text text-transparent mb-2">
-                            Welcome Back
-                        </h1>
-                        <p className="text-black-400">Sign in to your account</p>
+        <div className="app-shell flex min-h-screen items-center justify-center p-4">
+            <div className="w-full max-w-sm">
+                <div className="panel p-7">
+                    <div className="mb-6">
+                        <Image src="/logo.png" alt="ST Technology, your end-to-end IT partner" width={599} height={339} priority className="mx-auto mb-7 h-auto w-44" />
+                        <h1 className="text-2xl font-bold">Welcome back</h1>
+                        <p className="mt-1 text-sm text-[#5b6472]">Sign in to your account</p>
                     </div>
 
                     {/* Error message */}
                     {error && (
-                        <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">
+                        <div role="alert" className="mb-5 rounded-lg bg-[#fde0e3] p-3 text-sm text-[#9b1c2c]">
                             {error}
                         </div>
                     )}
@@ -97,6 +86,9 @@ export default function LoginPage() {
                         <Input
                             label="Email"
                             type="email"
+                            autoComplete="email"
+                            floatingLabel={false}
+                            placeholder="name@example.com"
                             {...register('email')}
                             error={errors.email?.message}
                         />
@@ -104,6 +96,9 @@ export default function LoginPage() {
                         <Input
                             label="Password"
                             type="password"
+                            autoComplete="current-password"
+                            floatingLabel={false}
+                            placeholder="Your password"
                             {...register('password')}
                             error={errors.password?.message}
                         />
@@ -114,13 +109,13 @@ export default function LoginPage() {
                             isLoading={isLoading}
                             className="mt-6"
                         >
-                            Sign In
+                            Sign in
                         </Button>
                     </form>
                 </div>
 
                 {/* Footer */}
-                <p className="text-center text-black-500 text-sm mt-6">
+                <p className="mt-5 text-center text-sm text-[#5b6472]">
                     Cafe Management System © 2026
                 </p>
             </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/operations/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -240,52 +241,14 @@ export default function MenuPage() {
                 onClose={() => setToast({ ...toast, isVisible: false })}
             />
 
-            <div className="mb-8 rounded-xl border border-[#d7c5a8] bg-[#f7efdf] p-4 sm:p-6 lg:p-8">
-                {/* <h1 className="text-3xl font-semibold text-[#5b3629] mb-8">MENU ITEAM</h1> */}
-                <h2 className="mb-6 text-center text-2xl font-semibold tracking-wide text-[#20110b] sm:mb-8 sm:text-3xl">MENU</h2>
-
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    {/* <div className="w-full sm:max-w-[260px]">
-                        <label htmlFor="branch-filter" className="sr-only">Filter by branch</label>
-                        <select
-                            id="branch-filter"
-                            value={filters.branchId}
-                            onChange={(e) => setFilters({ ...filters, branchId: e.target.value })}
-                            disabled={isManager}
-                            className="w-full rounded-lg border border-[#5b3629] bg-[#5b3629] px-4 py-2 text-lg font-medium text-[#f8efe1] outline-none disabled:cursor-not-allowed disabled:opacity-70"
-                        >
-                            {isManager && currentBranchId
-                                ? branches
-                                    .filter((b) => b.id === currentBranchId)
-                                    .map((b) => (
-                                        <option key={b.id} value={b.id}>
-                                            {formatBranchLabel(b)}
-                                        </option>
-                                    ))
-                                : (
-                                    <>
-                                        <option value="">Branch</option>
-                                        {branches.map((b) => (
-                                            <option key={b.id} value={b.id}>
-                                                {formatBranchLabel(b)}
-                                            </option>
-                                        ))}
-                                    </>
-                                )}
-                        </select>
-                    </div> */}
-
-                    <Link
-                        href="/admin/menu/new"
-                        className="inline-flex items-center justify-center rounded-lg bg-[#5b3629] px-5 py-2 text-xl leading-none text-[#f8efe1] transition hover:bg-[#4c2c20] sm:px-8 sm:text-3xl"
-                    >
-                        Add item
-                    </Link>
-                </div>
-            </div>
+            <PageHeader title="Menu items" description="Everything customers can order, with prices and availability.">
+                <Link href="/admin/menu/new" className="btn-primary inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold">
+                    Add item
+                </Link>
+            </PageHeader>
 
             {menuTotalItems > 0 && (
-                <div className="mb-4 flex flex-col gap-2 text-sm text-[#6e4b3d] sm:flex-row sm:items-center sm:justify-between">
+                <div className="mb-4 flex flex-col gap-2 text-sm text-[#111727] sm:flex-row sm:items-center sm:justify-between">
                     <p>
                         Showing page {currentPage} of {menuTotalPages} ({menuTotalItems} items)
                     </p>
@@ -315,8 +278,8 @@ export default function MenuPage() {
                                     : { variant: 'warning' as const, label: `Disabled in ${disabledBranches.length}` };
 
                     return (
-                        <div key={item.id} className="rounded-xl bg-[#5b3629] p-3 shadow-[0_4px_10px_rgba(0,0,0,0.2)] sm:p-4">
-                            <div className="relative h-32 w-full overflow-hidden rounded-lg bg-[#cdcdcd] sm:h-36">
+                        <div key={item.id} className="panel flex flex-col p-3">
+                            <div className="relative h-32 w-full overflow-hidden rounded-lg bg-[#f5f7f9] sm:h-36">
                                 {imageSrc ? (
                                     <Image
                                         src={imageSrc}
@@ -327,7 +290,7 @@ export default function MenuPage() {
                                         unoptimized
                                     />
                                 ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-[#808080]">
+                                    <div className="w-full h-full flex items-center justify-center text-[#5b6472]">
                                         <ImageIcon className="h-12 w-12" />
                                     </div>
                                 )}
@@ -338,41 +301,41 @@ export default function MenuPage() {
                                 </div>
                             </div>
 
-                            <div className="pt-4">
-                                <h3 className="break-words text-xl font-medium leading-tight text-[#f9f0e2] sm:text-2xl xl:text-3xl" title={item.name}>
+                            <div className="flex flex-1 flex-col pt-3">
+                                <h3 className="break-words text-base font-semibold leading-snug" title={item.name}>
                                     {item.name}
                                 </h3>
                                 {isFromOtherBranch && (
                                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                                        <span className="inline-flex items-center rounded-full bg-[#f3ddad] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5b3629]">
+                                        <span className="inline-flex items-center rounded-full bg-[#fff0c2] px-2 py-0.5 text-xs font-medium text-[#6e4a00]">
                                             From other branch
                                         </span>
-                                        <span className="text-xs font-medium text-[#f3ddad]">
+                                        <span className="text-xs font-medium text-[#5b6472]">
                                             {sourceBranchLabel}
                                         </span>
                                     </div>
                                 )}
-                                <p className="mt-1 text-base text-[#e9d8c5]">Rs. {Number(item.price).toFixed(2)}</p>
+                                <p className="mt-1 text-sm font-semibold text-brand-700">Rs. {Number(item.price).toFixed(2)}</p>
                                 {item.available && disabledBranchLabels.length > 0 && (
-                                    <p className="mt-2 text-xs leading-relaxed text-[#f3ddad]">
+                                    <p className="mt-2 text-xs leading-relaxed text-[#5b6472]">
                                         Disabled in: {disabledBranchLabels.join(', ')}
                                     </p>
                                 )}
-                                <div className="mt-3 flex flex-wrap gap-2">
-                                    <Link href={`/admin/menu/${item.id}`} className="rounded-md border border-[#d8c4aa] px-3 py-1 text-sm text-[#f9f0e2] hover:bg-[#744637]">
+                                <div className="mt-auto flex flex-wrap gap-2 pt-3">
+                                    <Link href={`/admin/menu/${item.id}`} className="rounded-md border border-[#e5e8ec] px-3 py-1.5 text-sm font-medium text-[#111727] hover:bg-[#f5f7f9]">
                                         Edit
                                     </Link>
                                     <button
                                         type="button"
                                         onClick={() => item.available ? openAvailabilityModal(item) : handleEnableItem(item)}
-                                        className="rounded-md border border-[#d8c4aa] px-3 py-1 text-sm text-[#f9f0e2] hover:bg-[#744637]"
+                                        className="rounded-md border border-[#e5e8ec] px-3 py-1.5 text-sm font-medium text-[#111727] hover:bg-[#f5f7f9]"
                                     >
-                                        {item.available ? 'Disable Branches' : 'Enable'}
+                                        {item.available ? 'Availability' : 'Enable'}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setDeleteConfirm(item.id)}
-                                        className="rounded-md border border-[#f0b8ae] px-3 py-1 text-sm text-[#ffe1dc] hover:bg-[#7f3f34]"
+                                        className="rounded-md border border-[#e5e8ec] px-3 py-1.5 text-sm font-medium text-[#b42336] hover:bg-[#fde0e3]"
                                     >
                                         Delete
                                     </button>
@@ -384,11 +347,11 @@ export default function MenuPage() {
             </div>
 
             {filteredItems.length === 0 && (
-                <div className="rounded-xl border border-[#d7c5a8] bg-[#f7efdf] py-12 text-center">
-                    <p className="mb-4 text-[#6e4b3d]">No menu items found</p>
+                <div className="rounded-xl border border-[#e5e8ec] bg-[#ffffff] py-12 text-center">
+                    <p className="mb-4 text-[#111727]">No menu items found</p>
                     <Link
                         href="/admin/menu/new"
-                        className="inline-flex items-center justify-center rounded-lg bg-[#5b3629] px-5 py-2 text-[#f8efe1] transition hover:bg-[#4c2c20]"
+                        className="inline-flex items-center justify-center rounded-lg bg-brand-600 px-5 py-2 text-[#ffffff] transition hover:bg-brand-700"
                     >
                         Add First Item
                     </Link>
@@ -397,7 +360,7 @@ export default function MenuPage() {
 
             {menuTotalItems > 0 && (
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-[#6e4b3d]">
+                    <p className="text-sm text-[#111727]">
                         Page {currentPage} of {menuTotalPages}
                     </p>
                     <div className="flex items-center gap-3">
@@ -405,7 +368,7 @@ export default function MenuPage() {
                             type="button"
                             onClick={() => setCurrentPage((previousPage) => Math.max(previousPage - 1, 1))}
                             disabled={currentPage === 1 || isLoadingItems}
-                            className="rounded-lg border border-[#d8c4aa] px-4 py-2 text-sm text-[#5b3629] transition hover:bg-[#f7efdf] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-lg border border-[#e5e8ec] px-4 py-2 text-sm text-[#111727] transition hover:bg-[#ffffff] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             Previous
                         </button>
@@ -413,7 +376,7 @@ export default function MenuPage() {
                             type="button"
                             onClick={() => setCurrentPage((previousPage) => Math.min(previousPage + 1, menuTotalPages))}
                             disabled={currentPage >= menuTotalPages || isLoadingItems}
-                            className="rounded-lg bg-[#5b3629] px-4 py-2 text-sm text-[#f8efe1] transition hover:bg-[#4c2c20] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="rounded-lg bg-brand-600 px-4 py-2 text-sm text-[#ffffff] transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             Next
                         </button>
@@ -424,7 +387,7 @@ export default function MenuPage() {
             <Modal
                 isOpen={availabilityTarget !== null}
                 onClose={closeAvailabilityModal}
-                title="Disable Branches"
+                title="Availability by branch"
                 theme="light"
             >
                 {availabilityTarget && (
@@ -468,7 +431,7 @@ export default function MenuPage() {
                                             type="checkbox"
                                             checked={checked}
                                             onChange={() => handleToggleBranchDisabled(branch.id)}
-                                            className="h-4 w-4 rounded border-gray-300 text-[#5b3629] focus:ring-[#5b3629]"
+                                            className="h-4 w-4 rounded border-gray-300 text-[#111727] focus:ring-brand-500"
                                         />
                                         <span>{formatBranchLabel(branch)}</span>
                                     </label>
@@ -493,7 +456,7 @@ export default function MenuPage() {
                                 type="button"
                                 onClick={handleSaveDisabledBranches}
                                 disabled={isSavingDisabledBranches}
-                                className="rounded-lg bg-[#5b3629] px-4 py-2 text-[#f8efe1] transition hover:bg-[#4c2c20] disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-lg bg-brand-600 px-4 py-2 text-[#ffffff] transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {isSavingDisabledBranches ? 'Saving...' : 'Save'}
                             </button>
@@ -514,14 +477,14 @@ export default function MenuPage() {
                     <button
                         type="button"
                         onClick={() => setDeleteConfirm(null)}
-                        className="rounded-lg border border-[#8f7668] px-4 py-2 text-[#f8efe1] hover:bg-[#674739]"
+                        className="rounded-lg border border-[#e5e8ec] px-4 py-2 text-[#111727] hover:bg-[#f5f7f9]"
                     >
                         Cancel
                     </button>
                     <button
                         type="button"
                         onClick={() => deleteConfirm && handleDelete(deleteConfirm)}
-                        className="rounded-lg bg-[#8a2f23] px-4 py-2 text-[#fff4f2] hover:bg-[#75261c]"
+                        className="rounded-lg bg-[#c81e35] px-4 py-2 text-[#ffffff] hover:bg-[#a5162a]"
                     >
                         Delete
                     </button>

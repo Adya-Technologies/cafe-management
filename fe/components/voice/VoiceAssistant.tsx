@@ -432,7 +432,7 @@ export default function VoiceAssistant({
                     type="button"
                     onClick={openPanel}
                     className={cn(
-                        'fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-purple-600 text-white shadow-lg shadow-purple-600/30 transition-all hover:bg-purple-700 active:scale-95',
+                        'fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30 transition-all hover:bg-brand-700 active:scale-95',
                         raised ? 'bottom-24' : 'bottom-6'
                     )}
                     aria-label="Order by voice"
@@ -453,7 +453,7 @@ export default function VoiceAssistant({
                         {/* Header */}
                         <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                             <div className="flex items-center gap-3">
-                                <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-purple-700 text-base font-semibold text-white">
+                                <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-base font-semibold text-white">
                                     {hostName.charAt(0).toUpperCase()}
                                     <span
                                         className={cn(
@@ -484,7 +484,7 @@ export default function VoiceAssistant({
                                             onClick={() => changeLang(l)}
                                             className={cn(
                                                 'rounded-full px-3 py-1 transition-colors',
-                                                lang === l ? 'bg-purple-600 text-white' : 'text-gray-700'
+                                                lang === l ? 'bg-brand-600 text-white' : 'text-gray-700'
                                             )}
                                         >
                                             {l === 'en' ? 'EN' : 'नेपाली'}
@@ -510,7 +510,7 @@ export default function VoiceAssistant({
                                         className={cn(
                                             'max-w-[85%] rounded-2xl px-3 py-2 text-sm',
                                             m.role === 'user'
-                                                ? 'rounded-br-sm bg-purple-600 text-white'
+                                                ? 'rounded-br-sm bg-brand-600 text-white'
                                                 : m.error
                                                     ? 'rounded-bl-sm bg-red-50 text-red-800'
                                                     : 'rounded-bl-sm bg-gray-100 text-gray-900'
@@ -527,7 +527,7 @@ export default function VoiceAssistant({
                             ))}
                             {interim && (
                                 <div className="flex justify-end">
-                                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-purple-100 px-3 py-2 text-sm italic text-purple-900">
+                                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-brand-100 px-3 py-2 text-sm italic text-brand-900">
                                         {interim}…
                                     </div>
                                 </div>
@@ -546,12 +546,12 @@ export default function VoiceAssistant({
 
                         {/* Confirm bar */}
                         {awaitingConfirmation && !placing && (
-                            <div className="flex gap-2 border-t border-gray-100 bg-purple-50 px-4 py-3">
+                            <div className="flex gap-2 border-t border-gray-100 bg-brand-50 px-4 py-3">
                                 <button
                                     type="button"
                                     onClick={confirmByTap}
                                     disabled={busy}
-                                    className="flex-1 rounded-full bg-purple-600 py-2.5 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-50"
+                                    className="flex-1 rounded-full bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
                                 >
                                     {t(lang, 'Yes, send to kitchen', 'हो, किचनमा पठाउनुहोस्')}
                                 </button>
@@ -585,7 +585,7 @@ export default function VoiceAssistant({
                                         disabled={busy || placing}
                                         className={cn(
                                             'relative flex h-16 w-16 items-center justify-center rounded-full text-white shadow-lg transition-all active:scale-95 disabled:opacity-50',
-                                            speech.isListening ? 'bg-red-500' : 'bg-purple-600 hover:bg-purple-700'
+                                            speech.isListening ? 'bg-red-500' : 'bg-brand-600 hover:bg-brand-700'
                                         )}
                                         aria-label={speech.isListening ? 'Stop listening' : 'Start speaking'}
                                     >
@@ -604,7 +604,7 @@ export default function VoiceAssistant({
                                             type="checkbox"
                                             checked={handsFree}
                                             onChange={(e) => setHandsFree(e.target.checked)}
-                                            className="accent-purple-600"
+                                            className="accent-brand-600"
                                         />
                                         {t(lang, 'Hands-free (listen again after each reply)', 'ह्यान्ड्स-फ्री (हरेक जवाफपछि फेरि सुन्ने)')}
                                     </label>
@@ -626,14 +626,14 @@ export default function VoiceAssistant({
                                     value={draft}
                                     onChange={(e) => setDraft(e.target.value)}
                                     placeholder={t(lang, 'Or type: 2 lattes, 1 momo…', 'वा टाइप गर्नुहोस्: २ लाटे, १ मोमो…')}
-                                    className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-black outline-none focus:border-purple-500"
+                                    className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-black outline-none focus:border-brand-500"
                                     maxLength={500}
                                     disabled={placing}
                                 />
                                 <button
                                     type="submit"
                                     disabled={!draft.trim() || busy || placing}
-                                    className="rounded-full bg-purple-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
+                                    className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
                                 >
                                     {t(lang, 'Send', 'पठाउ')}
                                 </button>

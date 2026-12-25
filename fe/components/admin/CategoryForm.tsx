@@ -107,8 +107,8 @@ export default function CategoryForm({
         setSharedBranchIds((prev) => prev.filter((id) => id !== selectedBranchId));
     }, [selectedBranchId]);
 
-    const textColor = theme === 'light' ? 'text-[#1f1c17]' : 'text-white';
-    const helperTextColor = theme === 'light' ? 'text-[#1f1c17]' : 'text-gray-300';
+    const textColor = theme === 'light' ? 'text-[#111727]' : 'text-white';
+    const helperTextColor = theme === 'light' ? 'text-[#111727]' : 'text-gray-300';
 
     return (
         <form
@@ -121,7 +121,7 @@ export default function CategoryForm({
             className={cn(
                 'space-y-6',
                 theme === 'light'
-                    ? 'text-[#1f1c17] [&_label]:!text-[#1f1c17] [&_p]:!text-[#1f1c17] [&_span]:!text-[#1f1c17]'
+                    ? 'text-[#111727] [&_label]:!text-[#111727] [&_p]:!text-[#111727] [&_span]:!text-[#111727]'
                     : 'text-white'
             )}
         >
@@ -131,6 +131,7 @@ export default function CategoryForm({
                     {...register('name')}
                     error={errors.name?.message}
                     placeholder="Beverages"
+                    floatingLabel={false}
                     labelClassName={theme === 'dark' ? 'text-white' : ''}
                 />
 
@@ -203,7 +204,7 @@ export default function CategoryForm({
                                         <label key={branch.id} className={cn('flex items-center gap-2 text-sm', textColor)}>
                                             <input
                                                 type="checkbox"
-                                                className="h-4 w-4 rounded border-gray-700 bg-gray-900/50 text-purple-600 focus:ring-purple-500/20 focus:ring-2 transition-colors cursor-pointer"
+                                                className="h-4 w-4 rounded border-gray-700 bg-gray-900/50 text-brand-600 focus:ring-brand-500/20 focus:ring-2 transition-colors cursor-pointer"
                                                 checked={checked}
                                                 onChange={() => {
                                                     setSharedBranchIds((prev) =>

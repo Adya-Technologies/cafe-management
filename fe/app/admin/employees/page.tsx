@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/operations/ui';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { employeeService } from '@/lib/api/employee-service';
@@ -8,7 +9,6 @@ import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import Badge from '@/components/ui/Badge';
 import Modal from '@/components/ui/Modal';
-import Input from '@/components/ui/Input';
 import Toast from '@/components/ui/Toast';
 import { useAuthStore } from '@/lib/store/auth-store';
 import UserAvatar from '@/components/ui/UserAvatar';
@@ -74,8 +74,8 @@ export default function EmployeesPage() {
 
     if (isLoading) {
         return (
-            <div className="min-h-[70vh] bg-[#efe8cf] px-4 py-6">
-                <div className="mx-auto max-w-7xl rounded-md border border-[#e3dcc4] bg-[#efe8cf] p-5">
+            <div className="min-h-[70vh] bg-[#f5f7f9] px-4 py-6">
+                <div className="mx-auto max-w-7xl rounded-md border border-[#e5e8ec] bg-[#f5f7f9] p-5">
                     <div className="flex h-64 items-center justify-center">
                         <Spinner size="lg" />
                     </div>
@@ -85,7 +85,7 @@ export default function EmployeesPage() {
     }
 
     return (
-        <div className="min-h-[70vh] bg-[#efe8cf] px-4 py-6">
+        <div>
             <Toast
                 message={toast.message}
                 type={toast.type}
@@ -93,77 +93,59 @@ export default function EmployeesPage() {
                 onClose={() => setToast({ ...toast, isVisible: false })}
             />
 
-            <div className="mx-auto max-w-7xl rounded-md border border-[#e3dcc4] bg-[#efe8cf] p-3 sm:p-5">
-                <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                    <div>
-                        <p className="text-xl font-semibold leading-tight text-[#1f1c17]">Dashboard</p>
-                        <h1 className="mt-2 text-3xl font-bold leading-tight text-[#15120f]">Select an Employee</h1>
-                    </div>
-                    <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
-                        <div className="min-w-[240px]">
-                            <Input
-                                type="text"
-                                placeholder="Search employee..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full"
-                            />
-                        </div>
-                        <Link href="/admin/employees/new">
-                            <Button className="bg-gradient-to-r from-[#7d5bff] to-[#3d84f6] text-[#f7f3e6] shadow-[0_10px_24px_rgba(73,94,213,0.35)] hover:from-[#6f4ef0] hover:to-[#2f78ea]">
-                                <PlusIcon className="mr-2 h-5 w-5" />
-                                Add Employee
-                            </Button>
-                        </Link>
-                    </div>
-                </div>
+            <div>
+                <PageHeader title="Staff & employees" description="People who can sign in, and what they can do.">
+                    <input
+                        type="search"
+                        aria-label="Search employees"
+                        placeholder="Search employees"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="h-10 w-60 rounded-lg border px-3 text-sm"
+                    />
+                    <Link href="/admin/employees/new">
+                        <Button size="sm">
+                            <PlusIcon className="h-4 w-4" />
+                            Add employee
+                        </Button>
+                    </Link>
+                </PageHeader>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                     {filteredEmployees.map((employee) => (
-                        <div key={employee.id} className="rounded-lg bg-[#643427] p-4 shadow-[0_1px_6px_rgba(0,0,0,0.22)]">
-                            <Link href={`/admin/employees/${employee.id}`} className="block">
-                                <div className="mb-4 rounded-md bg-[#f4f3ef] p-6 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06)]">
-                                    <div className="flex items-center gap-4">
-                                        <UserAvatar
-                                            imageUrl={employee.imageUrl}
-                                            name={employee.name}
-                                            className="h-14 w-14 bg-[#6a4135] text-[#f3e7d2]"
-                                            textClassName="text-xl"
-                                            sizes="56px"
-                                        />
-                                        <div className="min-w-0">
-                                            <p className="truncate text-lg font-semibold text-[#1d1a16]">{employee.name}</p>
-                                            <p className="truncate text-sm text-[#50453d]">{employee.email}</p>
-                                        </div>
-                                    </div>
+                        <div key={employee.id} className="panel p-4">
+                            <Link href={`/admin/employees/${employee.id}`} className="flex items-center gap-3">
+                                <UserAvatar
+                                    imageUrl={employee.imageUrl}
+                                    name={employee.name}
+                                    className="h-12 w-12 shrink-0 bg-brand-50 text-brand-700"
+                                    textClassName="text-lg"
+                                    sizes="48px"
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate font-semibold">{employee.name}</p>
+                                    <p className="truncate text-sm text-[#5b6472]">{employee.email}</p>
                                 </div>
-                            </Link>
-
-                            <p className="truncate px-1 text-2xl font-semibold text-[#f1e8d6]">{employee.role}</p>
-                            <div className="mt-2 px-1">
                                 <Badge variant={employee.role === 'ADMIN' ? 'info' : 'default'}>
                                     {employee.role === 'ADMIN' ? 'Admin' : employee.role === 'MANAGER' ? 'Manager' : 'Staff'}
                                 </Badge>
-                            </div>
+                            </Link>
 
                             <div className="mt-4 flex gap-2">
                                 <Link href={`/admin/employees/${employee.id}`} className="flex-1">
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="w-full border-[#b57cff] text-white hover:bg-[#73463a]"
-                                    >
-                                        <EditIcon className="mr-1.5 h-4 w-4" />
+                                    <Button size="sm" variant="outline" className="w-full">
+                                        <EditIcon className="h-4 w-4" />
                                         Edit
                                     </Button>
                                 </Link>
                                 <Button
                                     size="sm"
-                                    variant="danger"
+                                    variant="outline"
+                                    aria-label={`Delete ${employee.name}`}
                                     onClick={() => setDeleteConfirm(employee.id)}
                                     className="px-3"
                                 >
-                                    <TrashIcon className="h-4 w-4" />
+                                    <TrashIcon className="h-4 w-4 text-[#b42336]" />
                                 </Button>
                             </div>
                         </div>
@@ -171,11 +153,11 @@ export default function EmployeesPage() {
                 </div>
 
                 {filteredEmployees.length === 0 && (
-                    <div className="rounded-lg border border-[#d4c9ab] bg-[#f3ebd2] py-16 text-center">
-                        <p className="text-2xl font-semibold text-[#2a241d]">No employees found</p>
-                        <p className="mt-2 text-[#56473a]">Create your first employee to get started.</p>
+                    <div className="rounded-lg border border-[#e5e8ec] bg-[#f5f7f9] py-16 text-center">
+                        <p className="text-2xl font-semibold text-[#111727]">No employees found</p>
+                        <p className="mt-2 text-[#111727]">Create your first employee to get started.</p>
                         <Link href="/admin/employees/new">
-                            <Button className="mt-6 bg-gradient-to-r from-[#7d5bff] to-[#3d84f6] text-[#f7f3e6] hover:from-[#6f4ef0] hover:to-[#2f78ea]">
+                            <Button className="mt-6">
                                 <PlusIcon className="mr-2 h-5 w-5" />
                                 Add Employee
                             </Button>

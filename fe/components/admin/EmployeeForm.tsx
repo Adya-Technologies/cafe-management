@@ -155,24 +155,24 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
     return (
         <form
             onSubmit={handleSubmit(handleFormSubmit)}
-            className="space-y-6 text-[#1f1c17] [&_label]:!text-[#1f1c17] [&_input]:!text-[#1f1c17] [&_input]:!bg-white [&_input]:!border-[#9ca3af] [&_select]:!text-[#1f1c17] [&_select]:!bg-white [&_select]:!border-[#9ca3af] [&_option]:!text-[#1f1c17] [&_option]:!bg-white [&_button[type='button']]:!text-[#1f1c17] [&_p.text-sm.text-gray-500]:!text-[#1f1c17]"
+            className="space-y-6 text-[#111727] [&_label]:!text-[#111727] [&_input]:!text-[#111727] [&_input]:!bg-white [&_input]:!border-[#e5e8ec] [&_select]:!text-[#111727] [&_select]:!bg-white [&_select]:!border-[#e5e8ec] [&_option]:!text-[#111727] [&_option]:!bg-white [&_button[type='button']]:!text-[#111727] [&_p.text-sm.text-gray-500]:!text-[#111727]"
         >
             <div className="space-y-4">
-                <div className="rounded-2xl border border-[#d8cfbf] bg-[#f7f2e8] p-4">
+                <div className="rounded-2xl border border-[#e5e8ec] bg-[#ffffff] p-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                        <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-[#c9baa4] bg-white shadow-[inset_0_0_0_1px_rgba(120,96,72,0.08)]">
+                        <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-[#e5e8ec] bg-white shadow-sm">
                             {imagePreviewUrl ? (
                                 <div
                                     className="h-full w-full bg-cover bg-center"
                                     style={{ backgroundImage: `url(${imagePreviewUrl})` }}
                                 />
                             ) : (
-                                <span className="text-3xl font-semibold text-[#6a4135]">{previewInitial}</span>
+                                <span className="text-3xl font-semibold text-[#111727]">{previewInitial}</span>
                             )}
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-[#2b241d]">Employee Photo</p>
-                            <p className="mt-1 text-xs text-[#6b5c4e]">
+                            <p className="text-sm font-semibold text-[#111727]">Employee Photo</p>
+                            <p className="mt-1 text-xs text-[#5b6472]">
                                 Upload an optional profile photo. JPG, PNG, and WebP are supported up to 5MB.
                             </p>
                             <div className="mt-3 flex flex-wrap gap-2">
@@ -186,7 +186,7 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    className="border-[#9ca3af] bg-white hover:bg-[#f3ebdf]"
+                                    className="border-[#e5e8ec] bg-white hover:bg-[#ffffff]"
                                     onClick={() => fileInputRef.current?.click()}
                                 >
                                     {imagePreviewUrl ? 'Change Photo' : 'Upload Photo'}
@@ -195,7 +195,7 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
                                     <Button
                                         type="button"
                                         variant="ghost"
-                                        className="bg-[#efe5d8] hover:bg-[#e6d7c5]"
+                                        className="bg-[#f5f7f9] hover:bg-[#f5f7f9]"
                                         onClick={handleResetSelectedImage}
                                     >
                                         {selectedImageFile ? 'Remove Selection' : 'Reset Preview'}
@@ -203,7 +203,7 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
                                 )}
                             </div>
                             {selectedImageFile && (
-                                <p className="mt-2 text-xs text-[#6b5c4e]">{selectedImageFile.name}</p>
+                                <p className="mt-2 text-xs text-[#5b6472]">{selectedImageFile.name}</p>
                             )}
                         </div>
                     </div>
@@ -251,7 +251,7 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
 
                 {selectedRole === UserRole.MANAGER ? (
                     <div className="space-y-3">
-                        <label className="text-sm font-medium text-[#1f1c17]">Assigned Branches</label>
+                        <label className="text-sm font-medium text-[#111727]">Assigned Branches</label>
                         <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-4 border rounded-lg bg-gray-50">
                             {branches.map((branch) => (
                                 <label key={branch.id} className="flex items-center space-x-2 text-sm">

@@ -851,7 +851,7 @@ export default function StaffOrdersPage() {
     : String(unreadNotificationsCount);
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#f8fafc', fontFamily: 'Bricolage Grotesque, sans-serif' }}>
+    <div className="min-h-screen" style={{ backgroundColor: '#f8fafc', fontFamily: 'inherit' }}>
       <div className="w-full bg-white min-h-screen relative">
 
         {/* Sticky Header */}
@@ -899,7 +899,7 @@ export default function StaffOrdersPage() {
                   placeholder="Search for dishes, restaurants..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-700 focus:bg-white transition-all duration-200"
+                  className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all duration-200"
                 />
               </div>
             </div>
@@ -944,7 +944,7 @@ export default function StaffOrdersPage() {
                       <h3 className="font-bold text-gray-900">Recent Notifications</h3>
                       <Link
                         href="/staff/notifications"
-                        className="text-xs text-blue-700 hover:text-blue-800 font-medium"
+                        className="text-xs text-brand-700 hover:text-brand-700 font-medium"
                         onClick={() => setIsNotificationsOpen(false)}
                       >
                         View all
@@ -1027,7 +1027,7 @@ export default function StaffOrdersPage() {
                     )}
                   </button>
                   <div className="flex-1">
-                    <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", fontWeight: 400, fontSize: '30px', lineHeight: '125%', color: '#000000' }}>
+                    <h2 className="text-xl font-bold">
                       {branchInfo?.name || 'Cafe'}
                     </h2>
                     <div className="flex items-center text-sm text-gray-600 mt-2">
@@ -1035,7 +1035,7 @@ export default function StaffOrdersPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
-                      <span style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 400, fontSize: '20px', lineHeight: '125%', color: '#000000' }}>{branchInfo?.location || 'Location'}</span>
+                      <span className="text-sm text-[#5b6472]">{branchInfo?.location || 'Location'}</span>
                       <svg className="w-4 h-4 ml-2 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
@@ -1052,11 +1052,10 @@ export default function StaffOrdersPage() {
                   <button
                     key={category}
                     onClick={() => setSelectedCategory(category)}
-                    className={`px-6 py-3 rounded-full whitespace-nowrap text-sm font-medium transition-all duration-200 ${selectedCategory === category
-                      ? 'bg-red-600 text-white shadow-md'
-                      : 'bg-gray-100 text-gray-900 hover:bg-gray-200 hover:shadow-md'
+                    className={`rounded-lg px-4 py-2 whitespace-nowrap text-sm font-medium transition-all duration-200 ${selectedCategory === category
+                      ? 'bg-brand-600 text-[#ffffff]'
+                      : 'border border-[#e5e8ec] bg-white text-[#3b4454] hover:bg-[#f5f7f9]'
                       }`}
-                    style={{ fontFamily: "'Quicksand', cursive" }}
                   >
                     {category}
                   </button>
@@ -1069,31 +1068,28 @@ export default function StaffOrdersPage() {
               <div className="flex items-center space-x-3">
                 <button
                   onClick={() => setViewMode('menu')}
-                  className={`px-6 py-2.5 rounded-full transition-all duration-200 hover:shadow-lg ${viewMode === 'menu'
-                    ? 'bg-gray-900 text-white'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                  className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${viewMode === 'menu'
+                    ? 'bg-[#111727] text-[#ffffff]'
+                    : 'border border-[#e5e8ec] bg-white text-[#3b4454] hover:bg-[#f5f7f9]'
                     }`}
-                  style={{ fontFamily: "'Quicksand', sans-serif", fontWeight: 700, fontSize: '20px', lineHeight: '125%' }}
                 >
                   Menu
                 </button>
                 <button
                   onClick={() => setViewMode('live-orders')}
-                  className={`px-6 py-2.5 rounded-full transition-all duration-200 hover:shadow-lg ${viewMode === 'live-orders'
-                    ? 'bg-gray-900 text-white border-2 border-blue-700'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                  className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${viewMode === 'live-orders'
+                    ? 'bg-[#111727] text-[#ffffff]'
+                    : 'border border-[#e5e8ec] bg-white text-[#3b4454] hover:bg-[#f5f7f9]'
                     }`}
-                  style={{ fontFamily: "'Quicksand', sans-serif", fontWeight: 700, fontSize: '20px', lineHeight: '125%' }}
                 >
                   Orders
                 </button>
                 <button
                   onClick={() => setViewMode('history')}
-                  className={`px-6 py-2.5 rounded-full transition-all duration-200 hover:shadow-lg ${viewMode === 'history'
-                    ? 'bg-gray-900 text-white border-2 border-emerald-500'
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                  className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${viewMode === 'history'
+                    ? 'bg-[#111727] text-[#ffffff]'
+                    : 'border border-[#e5e8ec] bg-white text-[#3b4454] hover:bg-[#f5f7f9]'
                     }`}
-                  style={{ fontFamily: "'Quicksand', sans-serif", fontWeight: 700, fontSize: '20px', lineHeight: '125%' }}
                 >
                   History
                 </button>
@@ -1126,7 +1122,7 @@ export default function StaffOrdersPage() {
 
                   {isLoadingMenu ? (
                     <div className="text-center py-12">
-                      <div className="w-10 h-10 border-2 border-blue-700 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                      <div className="w-10 h-10 border-2 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                       <p className="text-gray-700">Loading menu items...</p>
                     </div>
                   ) : filteredItems.length === 0 ? (
@@ -1156,12 +1152,11 @@ export default function StaffOrdersPage() {
                           return (
                             <article
                               key={item.id}
-                              className={`group relative flex min-h-[320px] w-full max-w-[230px] flex-col overflow-visible rounded-none border-2 border-[#252b36] bg-white px-4 py-5 ${isToppingMenuOpen ? 'z-20' : ''}`}
+                              className={`group relative flex min-h-[280px] w-full max-w-[230px] flex-col overflow-visible rounded-lg border border-[#e5e8ec] bg-white p-4 ${isToppingMenuOpen ? 'z-20' : ''}`}
                             >
                               <div className="min-h-[72px] text-center">
                                 <h3
-                                  style={{ fontFamily: "'Quicksand', sans-serif", fontWeight: 700, lineHeight: '125%' }}
-                                  className="line-clamp-2 text-[17px] text-[#3b3b3b] sm:text-[18px]"
+                                  className="line-clamp-2 text-base font-semibold text-[#111727]"
                                 >
                                   {item.name}
                                 </h3>
@@ -1189,7 +1184,7 @@ export default function StaffOrdersPage() {
                                   }
                                 }}
                                 disabled={!imageSrc}
-                                className={`relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-[2px] border-[#252b36] bg-white transition-transform duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:h-28 sm:w-28 ${imageSrc ? 'cursor-pointer' : 'cursor-default'}`}
+                                className={`relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-[#f5f7f9] transition-transform duration-200 focus:outline-none focus:ring-2 focus:ring-brand-500 sm:h-28 sm:w-28 ${imageSrc ? 'cursor-pointer' : 'cursor-default'}`}
                                 aria-label={imageSrc ? `Preview ${item.name} image` : `${item.name} image unavailable`}
                               >
                                 {imageSrc ? (
@@ -1222,13 +1217,11 @@ export default function StaffOrdersPage() {
 
                             <div className="mt-4 min-h-[44px] text-center">
                               <p
-                                style={{ fontFamily: "'Quicksand', sans-serif", fontWeight: 600, lineHeight: '125%' }}
-                                className="text-[16px] text-[#3b3b3b]"
+                                className="text-base font-bold text-brand-700"
                               >
-                                Rs {item.price}
+                                Rs. {item.price}
                               </p>
                               <p
-                                style={{ fontFamily: "'Quicksand', sans-serif", fontWeight: 400, lineHeight: '140%' }}
                                 className="mt-1 hidden line-clamp-2 min-h-[2rem] text-[11px] text-slate-400 lg:block"
                               >
                                 {item.description || ''}
@@ -1243,8 +1236,7 @@ export default function StaffOrdersPage() {
                                 <button
                                   onClick={() => addToCart(item)}
                                   disabled={!isItemAvailable(item)}
-                                  className={`flex min-h-[44px] w-full max-w-[130px] items-center justify-center border-2 border-[#252b36] bg-white px-4 text-sm font-semibold text-[#252b36] transition-colors duration-200 hover:bg-[#252b36] hover:text-white ${!isItemAvailable(item) ? 'cursor-not-allowed opacity-50 hover:bg-white hover:text-[#252b36]' : ''}`}
-                                  style={{ fontFamily: "'Quicksand', sans-serif", lineHeight: '125%' }}
+                                  className={`flex min-h-[44px] w-full max-w-[130px] items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-[#ffffff] transition-colors duration-200 hover:bg-brand-700 ${!isItemAvailable(item) ? 'cursor-not-allowed opacity-50' : ''}`}
                                   aria-label={`Add ${item.name}`}
                                 >
                                   Add
@@ -1254,7 +1246,6 @@ export default function StaffOrdersPage() {
                                     type="button"
                                     onClick={() => handleToggleToppingMenu(item.id)}
                                     className={`flex items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors duration-200 ${isToppingMenuOpen ? 'text-amber-700' : 'text-slate-500 hover:text-amber-700'}`}
-                                    style={{ fontFamily: "'Quicksand', sans-serif", lineHeight: '125%' }}
                                     aria-expanded={isToppingMenuOpen}
                                     aria-haspopup="menu"
                                     aria-label={`Show toppings for ${item.name}`}
@@ -1270,15 +1261,15 @@ export default function StaffOrdersPage() {
 
                               {hasAvailableToppings && isToppingMenuOpen && (
                                 <div
-                                  className="absolute left-1/2 top-full z-20 mt-2 w-[min(220px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden border-2 border-[#252b36] bg-white shadow-[0_16px_30px_rgba(15,23,42,0.12)]"
+                                  className="absolute left-1/2 top-full z-20 mt-2 w-[min(220px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-lg border border-[#e5e8ec] bg-white shadow-sm"
                                   role="menu"
                                   aria-label={`${item.name} toppings`}
                                 >
                                   <div className="border-b border-slate-200 px-3 py-3">
-                                    <p className="text-sm font-semibold text-[#252b36]" style={{ fontFamily: "'Quicksand', sans-serif" }}>
+                                    <p className="text-sm font-semibold text-[#111727]">
                                       Select a topping
                                     </p>
-                                    <p className="text-[11px] text-slate-400" style={{ fontFamily: "'Quicksand', sans-serif" }}>
+                                    <p className="text-[11px] text-slate-400">
                                       Add toppings as separate order items.
                                     </p>
                                   </div>
@@ -1296,18 +1287,18 @@ export default function StaffOrdersPage() {
                                           role="menuitem"
                                         >
                                           <span className="min-w-0">
-                                            <span className="block truncate text-sm font-semibold text-slate-900" style={{ fontFamily: "'Quicksand', sans-serif" }}>
+                                            <span className="block truncate text-sm font-semibold text-slate-900">
                                               {topping.name}
                                             </span>
-                                            <span className="block text-xs text-slate-300" style={{ fontFamily: "'Quicksand', sans-serif" }}>
+                                            <span className="block text-xs text-slate-300">
                                               {toppingSourceBranch && isItemFromOtherBranch(topping)
                                                 ? `Shared from ${toppingSourceBranch}`
                                                 : 'Available topping'}
                                               {toppingQuantity > 0 ? ` | In cart: ${toppingQuantity}` : ''}
                                             </span>
                                           </span>
-                                          <span className="shrink-0 text-sm font-semibold text-slate-900" style={{ fontFamily: "'Quicksand', sans-serif" }}>
-                                            Rs {topping.price}
+                                          <span className="shrink-0 text-sm font-semibold text-slate-900">
+                                            Rs. {topping.price}
                                           </span>
                                         </button>
                                       );
@@ -1322,15 +1313,14 @@ export default function StaffOrdersPage() {
                                 <button
                                   onClick={() => updateMenuItemQuantity(item.id, itemQuantity - 1)}
                                   disabled={itemQuantity === 0}
-                                  className="flex h-8 w-8 items-center justify-center text-[#252b36] transition-colors duration-200 hover:text-black disabled:cursor-not-allowed disabled:text-slate-300"
+                                  className="flex h-8 w-8 items-center justify-center text-[#111727] transition-colors duration-200 hover:text-black disabled:cursor-not-allowed disabled:text-slate-300"
                                   aria-label={`Decrease ${item.name}`}
                                 >
                                   <span className="text-[28px] leading-none">-</span>
                                 </button>
 
                                 <span
-                                  className={`min-w-[20px] text-center text-sm font-semibold ${itemQuantity > 0 ? 'text-[#252b36]' : 'text-slate-300'}`}
-                                  style={{ fontFamily: "'Quicksand', sans-serif" }}
+                                  className={`min-w-[20px] text-center text-sm font-semibold ${itemQuantity > 0 ? 'text-[#111727]' : 'text-slate-300'}`}
                                 >
                                   {itemQuantity}
                                 </span>
@@ -1338,7 +1328,7 @@ export default function StaffOrdersPage() {
                                 <button
                                   onClick={() => addToCart(item)}
                                   disabled={!isItemAvailable(item)}
-                                  className={`flex h-8 w-8 items-center justify-center transition-colors duration-200 ${isItemAvailable(item) ? 'text-[#252b36] hover:text-black' : 'cursor-not-allowed text-slate-300'}`}
+                                  className={`flex h-8 w-8 items-center justify-center transition-colors duration-200 ${isItemAvailable(item) ? 'text-[#111727] hover:text-black' : 'cursor-not-allowed text-slate-300'}`}
                                   aria-label={`Increase ${item.name}`}
                                 >
                                   <span className="text-[28px] leading-none">+</span>
@@ -1379,7 +1369,7 @@ export default function StaffOrdersPage() {
 
                   {isLoadingOrders ? (
                     <div className="text-center py-12">
-                      <div className="w-10 h-10 border-2 border-blue-700 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                      <div className="w-10 h-10 border-2 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
                       <p className="text-gray-700">Loading orders...</p>
                     </div>
                   ) : liveOrders.length === 0 ? (
@@ -1396,17 +1386,17 @@ export default function StaffOrdersPage() {
                   ) : (
                     <div className="space-y-3">
                       {liveOrders.map((order) => (
-                        <div key={order.id} className="bg-gradient-to-r from-gray-50 to-white border border-gray-200 rounded-xl p-4 hover:shadow-lg transition-all duration-300 hover:border-blue-300">
+                        <div key={order.id} className="bg-gradient-to-r from-gray-50 to-white border border-gray-200 rounded-xl p-4 hover:shadow-lg transition-all duration-300 hover:border-brand-500">
                           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-center space-x-4">
                               <div className="flex items-center">
-                                <div className="w-1 h-8 bg-gradient-to-b from-red-700 to-red-600 rounded-full mr-4 shadow-sm"></div>
+                                <div className="w-1 h-8 bg-gradient-to-b from-brand-500 to-brand-500 rounded-full mr-4"></div>
                                 <div>
                                   <div className="flex items-center space-x-2">
-                                    <span className="text-sm font-semibold text-gray-800" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                                    <span className="text-sm font-semibold text-gray-800">
                                       {order.table ? 'Table:' : 'Token no:'}
                                     </span>
-                                    <span className="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                                    <span className="text-sm font-bold text-brand-700 bg-brand-50 px-2 py-1 rounded">
                                       {order.table
                                         ? order.table.label
                                         : order.tokenNumber
@@ -1414,7 +1404,7 @@ export default function StaffOrdersPage() {
                                           : order.id.slice(-3)}
                                     </span>
                                   </div>
-                                  <div className="flex items-center space-x-3 mt-1" style={{ fontFamily: "'Quicksand', sans-serif" }}>
+                                  <div className="flex items-center space-x-3 mt-1">
                                     <span className="text-xs text-gray-700">
                                       {order.customerName || 'Guest'}
                                     </span>
@@ -1429,9 +1419,9 @@ export default function StaffOrdersPage() {
                             <div className="w-full sm:w-auto sm:text-right">
                               <div className="flex flex-col items-start sm:items-end space-y-2">
                                 <div className="flex flex-col items-start sm:items-end">
-                                  <span className="text-xl font-bold text-gray-900" style={{ fontFamily: "'Quicksand', sans-serif" }}>Rs {order.totalAmount}</span>
+                                  <span className="text-xl font-bold text-gray-900">Rs. {order.totalAmount}</span>
                                   {order.discountAmount > 0 && (
-                                    <span className="text-xs font-medium text-emerald-600" style={{ fontFamily: "'Quicksand', sans-serif" }}>
+                                    <span className="text-xs font-medium text-emerald-600">
                                       {formatDiscountPercentage(order.discountPercentage)} off
                                     </span>
                                   )}
@@ -1452,7 +1442,7 @@ export default function StaffOrdersPage() {
                                       order.status === OrderStatus.CANCELLED ||
                                       order.status === OrderStatus.COMPLETED
                                     }
-                                    className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+                                    className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
                                     aria-label={`Update status for order ${order.tokenNumber ? String(order.tokenNumber).padStart(3, '0') : order.id.slice(-3)}`}
                                   >
                                     {statusOptions.map(option => (
@@ -1464,7 +1454,7 @@ export default function StaffOrdersPage() {
                                   <div className="flex items-center space-x-1">
                                     <button
                                       onClick={() => handlePrintBill(order.id)}
-                                      className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-lg transition-colors duration-200"
+                                      className="p-1.5 text-brand-700 hover:bg-brand-50 rounded-lg transition-colors duration-200"
                                       title="Print bill"
                                     >
                                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1494,9 +1484,9 @@ export default function StaffOrdersPage() {
                                 <p className="text-xs font-medium text-gray-700 mb-2">Order Items:</p>
                                 <div className="space-y-1">
                                   {order.items.map((item, index) => (
-                                    <div key={index} className="flex items-center justify-between text-sm" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                                    <div key={index} className="flex items-center justify-between text-sm">
                                       <div className="flex items-center space-x-2">
-                                        <div className={`w-2 h-2 rounded-full ${isToppingOrderItem(item) ? 'bg-amber-400' : 'bg-blue-400'}`}></div>
+                                        <div className={`w-2 h-2 rounded-full ${isToppingOrderItem(item) ? 'bg-amber-400' : 'bg-brand-600'}`}></div>
                                         <div className="flex items-center gap-2">
                                           <span className="text-gray-700 font-medium">
                                             {formatOrderItemName(item, { prefixTopping: true })}
@@ -1510,7 +1500,7 @@ export default function StaffOrdersPage() {
                                       </div>
                                       <div className="flex items-center space-x-3">
                                         <span className="text-gray-700">x{item.quantity}</span>
-                                        <span className="text-gray-700 font-medium">Rs {item.price * item.quantity}</span>
+                                        <span className="text-gray-700 font-medium">Rs. {item.price * item.quantity}</span>
                                       </div>
                                     </div>
                                   ))}
@@ -1640,10 +1630,10 @@ export default function StaffOrdersPage() {
                                   }`}></div>
                                 <div>
                                   <div className="flex items-center space-x-2">
-                                    <span className="text-sm font-semibold text-gray-800" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                                    <span className="text-sm font-semibold text-gray-800">
                                       {order.table ? 'Table:' : 'Token no:'}
                                     </span>
-                                    <span className="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                                    <span className="text-sm font-bold text-brand-700 bg-brand-50 px-2 py-1 rounded">
                                       {order.table
                                         ? order.table.label
                                         : order.tokenNumber
@@ -1651,7 +1641,7 @@ export default function StaffOrdersPage() {
                                           : order.id.slice(-3)}
                                     </span>
                                   </div>
-                                  <div className="flex items-center space-x-3 mt-1" style={{ fontFamily: "'Quicksand', sans-serif" }}>
+                                  <div className="flex items-center space-x-3 mt-1">
                                     <span className="text-xs text-gray-700">
                                       {order.customerName || 'Guest'}
                                     </span>
@@ -1666,9 +1656,9 @@ export default function StaffOrdersPage() {
                             <div className="w-full sm:w-auto sm:text-right">
                               <div className="flex flex-col items-start sm:items-end space-y-2">
                                 <div className="flex flex-col items-start sm:items-end">
-                                  <span className="text-xl font-bold text-gray-900" style={{ fontFamily: "'Quicksand', sans-serif" }}>Rs {order.totalAmount}</span>
+                                  <span className="text-xl font-bold text-gray-900">Rs. {order.totalAmount}</span>
                                   {order.discountAmount > 0 && (
-                                    <span className="text-xs font-medium text-emerald-600" style={{ fontFamily: "'Quicksand', sans-serif" }}>
+                                    <span className="text-xs font-medium text-emerald-600">
                                       {formatDiscountPercentage(order.discountPercentage)} off
                                     </span>
                                   )}
@@ -1685,7 +1675,7 @@ export default function StaffOrdersPage() {
                                   </span>
                                   <button
                                     onClick={() => handlePrintBill(order.id)}
-                                    className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-lg transition-colors duration-200"
+                                    className="p-1.5 text-brand-700 hover:bg-brand-50 rounded-lg transition-colors duration-200"
                                     title="Print bill"
                                   >
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1702,9 +1692,9 @@ export default function StaffOrdersPage() {
                                 <p className="text-xs font-medium text-gray-700 mb-2">Order Items:</p>
                                 <div className="space-y-1">
                                   {order.items.map((item, index) => (
-                                    <div key={index} className="flex items-center justify-between text-sm" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                                    <div key={index} className="flex items-center justify-between text-sm">
                                       <div className="flex items-center space-x-2">
-                                        <div className={`w-2 h-2 rounded-full ${isToppingOrderItem(item) ? 'bg-amber-400' : 'bg-blue-400'}`}></div>
+                                        <div className={`w-2 h-2 rounded-full ${isToppingOrderItem(item) ? 'bg-amber-400' : 'bg-brand-600'}`}></div>
                                         <div className="flex items-center gap-2">
                                           <span className="text-gray-700 font-medium">
                                             {formatOrderItemName(item, { prefixTopping: true })}
@@ -1718,7 +1708,7 @@ export default function StaffOrdersPage() {
                                       </div>
                                       <div className="flex items-center space-x-3">
                                         <span className="text-gray-700">x{item.quantity}</span>
-                                        <span className="text-gray-700 font-medium">Rs {item.price * item.quantity}</span>
+                                        <span className="text-gray-700 font-medium">Rs. {item.price * item.quantity}</span>
                                       </div>
                                     </div>
                                   ))}
@@ -1748,7 +1738,7 @@ export default function StaffOrdersPage() {
                         <div key={item.cartKey} className="flex items-center justify-between py-2 border-b border-gray-50">
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <p className="font-medium text-gray-900" style={{ fontFamily: 'Quicksand, sans-serif' }}>{item.name}</p>
+                              <p className="font-medium text-gray-900">{item.name}</p>
                               {isToppingCategoryName(item.category) && (
                                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-800">
                                   Topping
@@ -1756,11 +1746,11 @@ export default function StaffOrdersPage() {
                               )}
                             </div>
                             {item.toppingForItemName && (
-                              <p className="mt-1 text-xs font-medium text-amber-700" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                              <p className="mt-1 text-xs font-medium text-amber-700">
                                 For {item.toppingForItemName}
                               </p>
                             )}
-                            <p className="text-sm text-gray-700" style={{ fontFamily: 'Quicksand, sans-serif' }}>Rs {item.price} x {item.quantity}</p>
+                            <p className="text-sm text-gray-700">Rs. {item.price} x {item.quantity}</p>
                           </div>
                           <div className="flex items-center space-x-2">
                             <button
@@ -1782,34 +1772,34 @@ export default function StaffOrdersPage() {
                     </div>
 
                     <div className="space-y-3 pt-4 border-t border-gray-100">
-                      <div className="flex items-center justify-between" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                      <div className="flex items-center justify-between">
                         <span className="text-gray-700">Items ({getTotalItems()}):</span>
                         <span className="font-semibold">{getTotalItems()}</span>
                       </div>
                       {hasDiscount && (
                         <>
-                          <div className="flex items-center justify-between text-sm text-gray-700" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                          <div className="flex items-center justify-between text-sm text-gray-700">
                             <span>Subtotal</span>
-                            <span>Rs {cartSubtotal.toFixed(2)}</span>
+                            <span>Rs. {cartSubtotal.toFixed(2)}</span>
                           </div>
-                          <div className="flex items-center justify-between text-sm text-emerald-600" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                          <div className="flex items-center justify-between text-sm text-emerald-600">
                             <span>Discount ({formatDiscountPercentage(appliedDiscountPercentage)})</span>
-                            <span>- Rs {discountAmount.toFixed(2)}</span>
+                            <span>- Rs. {discountAmount.toFixed(2)}</span>
                           </div>
                         </>
                       )}
-                      <div className="flex items-center justify-between text-lg" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                      <div className="flex items-center justify-between text-lg">
                         <span className="font-semibold text-gray-900">Total:</span>
-                        <span className="font-bold text-gray-900">Rs {getTotalPrice().toFixed(2)}</span>
+                        <span className="font-bold text-gray-900">Rs. {getTotalPrice().toFixed(2)}</span>
                       </div>
                     </div>
 
                     <button
                       onClick={handleCheckout}
                       className="w-full mt-6 py-3 rounded-full font-semibold transition-all duration-200 hover:shadow-lg"
-                      style={{ backgroundColor: '#DC2626', color: 'white' }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#B91C1C'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#DC2626'}
+                      style={{ backgroundColor: 'var(--color-brand-600)', color: 'white' }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--color-brand-700)'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--color-brand-600)'}
                     >
                       Checkout
                     </button>
@@ -1836,9 +1826,9 @@ export default function StaffOrdersPage() {
             <button
               onClick={handleCheckout}
               className="w-full py-4 rounded-full font-semibold text-lg transition-all duration-200 hover:shadow-lg"
-              style={{ backgroundColor: '#DC2626', color: 'white' }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#B91C1C'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#DC2626'}
+              style={{ backgroundColor: 'var(--color-brand-600)', color: 'white' }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--color-brand-700)'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--color-brand-600)'}
             >
               Checkout {getTotalItems() > 0 && `(${getTotalItems()})`}
             </button>
@@ -1878,7 +1868,7 @@ export default function StaffOrdersPage() {
 
         {/* Checkout Modal */}
         {isCheckoutOpen && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-2xl font-bold text-gray-900">Checkout</h2>
@@ -1897,7 +1887,7 @@ export default function StaffOrdersPage() {
                 <h3 className="font-semibold text-gray-900 mb-3">Order Summary</h3>
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {cartItems.map((item) => (
-                    <div key={item.cartKey} className="flex justify-between gap-3 text-sm" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                    <div key={item.cartKey} className="flex justify-between gap-3 text-sm">
                       <span className="text-gray-700">
                         <span>
                           {item.name}
@@ -1910,31 +1900,31 @@ export default function StaffOrdersPage() {
                           </span>
                         )}
                       </span>
-                      <span className="font-medium">Rs {item.price * item.quantity}</span>
+                      <span className="font-medium">Rs. {item.price * item.quantity}</span>
                     </div>
                   ))}
                 </div>
                 <div className="border-t pt-2 mt-3">
-                  <div className="space-y-2" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+                  <div className="space-y-2">
                     <div className="flex justify-between text-sm text-gray-700">
                       <span>Subtotal</span>
-                      <span>Rs {cartSubtotal.toFixed(2)}</span>
+                      <span>Rs. {cartSubtotal.toFixed(2)}</span>
                     </div>
                     {hasDiscount && (
                       <div className="flex justify-between text-sm text-emerald-600">
                         <span>Discount ({formatDiscountPercentage(appliedDiscountPercentage)})</span>
-                        <span>- Rs {discountAmount.toFixed(2)}</span>
+                        <span>- Rs. {discountAmount.toFixed(2)}</span>
                       </div>
                     )}
                     <div className="flex justify-between font-semibold">
                       <span>Total</span>
-                      <span>Rs {getTotalPrice().toFixed(2)}</span>
+                      <span>Rs. {getTotalPrice().toFixed(2)}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="mb-6" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+              <div className="mb-6">
                 <h3 className="font-semibold text-gray-900 mb-3">Discount</h3>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                   {DISCOUNT_PRESETS.map((preset) => {
@@ -1973,7 +1963,7 @@ export default function StaffOrdersPage() {
               </div>
 
               {/* Customer Info */}
-              <div className="mb-6" style={{ fontFamily: 'Quicksand, sans-serif' }}>
+              <div className="mb-6">
                 <h3 className="font-semibold text-gray-900 mb-3">Customer Information</h3>
 
                 {/* Order Type */}
@@ -1986,7 +1976,7 @@ export default function StaffOrdersPage() {
                         value="dine-in"
                         checked={customerInfo.orderType === 'dine-in'}
                         onChange={(e) => setCustomerInfo({ ...customerInfo, orderType: e.target.value as 'dine-in' | 'takeaway' })}
-                        className="form-radio text-blue-700"
+                        className="form-radio text-brand-700"
                       />
                       <span className="ml-2 text-sm">Dine-in</span>
                     </label>
@@ -1996,7 +1986,7 @@ export default function StaffOrdersPage() {
                         value="takeaway"
                         checked={customerInfo.orderType === 'takeaway'}
                         onChange={(e) => setCustomerInfo({ ...customerInfo, orderType: e.target.value as 'dine-in' | 'takeaway' })}
-                        className="form-radio text-blue-700"
+                        className="form-radio text-brand-700"
                       />
                       <span className="ml-2 text-sm">Takeaway</span>
                     </label>
@@ -2010,7 +2000,7 @@ export default function StaffOrdersPage() {
                       type="text"
                       value={customerInfo.name}
                       onChange={(e) => setCustomerInfo({ ...customerInfo, name: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
                       placeholder="Enter your name"
                     />
                   </div>
@@ -2020,7 +2010,7 @@ export default function StaffOrdersPage() {
                       type="tel"
                       value={customerInfo.phone}
                       onChange={(e) => setCustomerInfo({ ...customerInfo, phone: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
                       placeholder="Enter your phone number"
                     />
                   </div>
@@ -2033,7 +2023,7 @@ export default function StaffOrdersPage() {
                 <select
                   value={customerInfo.paymentMethod}
                   onChange={(e) => setCustomerInfo({ ...customerInfo, paymentMethod: e.target.value as PaymentMethod })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   <option value={PaymentMethod.CASH_PAYMENT}>Cash Payment</option>
                   <option value={PaymentMethod.FONEPAY}>Fonepay</option>
@@ -2049,9 +2039,9 @@ export default function StaffOrdersPage() {
                   onClick={handleConfirmOrder}
                   disabled={isSubmittingOrder}
                   className="w-full py-3 rounded-full font-semibold transition-all duration-200 hover:shadow-lg text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                  style={{ backgroundColor: '#DC2626' }}
-                  onMouseEnter={(e) => !isSubmittingOrder && (e.currentTarget.style.backgroundColor = '#B91C1C')}
-                  onMouseLeave={(e) => !isSubmittingOrder && (e.currentTarget.style.backgroundColor = '#DC2626')}
+                  style={{ backgroundColor: 'var(--color-brand-600)' }}
+                  onMouseEnter={(e) => !isSubmittingOrder && (e.currentTarget.style.backgroundColor = 'var(--color-brand-700)')}
+                  onMouseLeave={(e) => !isSubmittingOrder && (e.currentTarget.style.backgroundColor = 'var(--color-brand-600)')}
                 >
                   {isSubmittingOrder ? 'Placing Order...' : 'Confirm Order'}
                 </button>

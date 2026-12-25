@@ -33,21 +33,21 @@ const variantStyles: Record<
 > = {
     sand: {
         button:
-            'border-[#e4d7c2] bg-[#fdfaf3] text-[#5a3a2e] hover:border-[#5a3a2e] hover:bg-[#fffaf0] focus-visible:ring-[#5a3a2e]/20',
-        buttonMeta: 'text-[#8b6f5f]',
-        buttonIcon: 'text-[#8b6f5f]',
-        menu: 'border-[#d8c7af] bg-[#fffaf0] shadow-[0_18px_45px_rgba(90,58,46,0.18)]',
-        option: 'text-[#5a3a2e] hover:bg-[#f5ebda]',
-        optionMeta: 'text-[#8b6f5f]',
-        selectedOption: 'bg-[#5a3a2e] text-[#fffaf0] hover:bg-[#5a3a2e]',
-        selectedOptionMeta: 'text-[#f3e7d2]',
+            'border-[#e5e8ec] bg-[#ffffff] text-[#111727] hover:border-[#d5dae1] hover:bg-[#ffffff] focus-visible:ring-[#d5dae1]/20',
+        buttonMeta: 'text-[#5b6472]',
+        buttonIcon: 'text-[#5b6472]',
+        menu: 'border-[#e5e8ec] bg-[#ffffff] shadow-sm',
+        option: 'text-[#111727] hover:bg-[#ffffff]',
+        optionMeta: 'text-[#5b6472]',
+        selectedOption: 'bg-brand-600 text-[#ffffff] hover:bg-brand-700',
+        selectedOptionMeta: 'text-[#ffffff]',
     },
     slate: {
         button:
-            'border-gray-200 bg-gray-100 text-gray-900 hover:border-gray-300 hover:bg-white focus-visible:ring-blue-500/20',
+            'border-[#e5e8ec] bg-white text-gray-900 hover:border-gray-300 focus-visible:ring-brand-500/20',
         buttonMeta: 'text-gray-500',
         buttonIcon: 'text-gray-500',
-        menu: 'border-gray-200 bg-white shadow-[0_18px_45px_rgba(15,23,42,0.14)]',
+        menu: 'border-gray-200 bg-white shadow-sm',
         option: 'text-gray-900 hover:bg-gray-50',
         optionMeta: 'text-gray-500',
         selectedOption: 'bg-blue-50 text-blue-900 hover:bg-blue-50',

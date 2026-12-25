@@ -14,7 +14,7 @@ export function Card({ className, variant = 'default', hover, ...props }: CardPr
                 variant === 'glass'
                     ? 'bg-white/[0.04] backdrop-blur-xl border border-white/10 shadow-xl shadow-black/20'
                     : 'bg-gradient-to-br from-gray-800/80 to-gray-900/80 border border-gray-700/50',
-                hover && 'hover:shadow-2xl hover:shadow-purple-500/20 hover:border-purple-500/30 hover:-translate-y-1 hover:scale-[1.02] cursor-pointer',
+                hover && 'hover:shadow-2xl hover:shadow-brand-500/20 hover:border-brand-500/30 hover:-translate-y-1 hover:scale-[1.02] cursor-pointer',
                 className
             )}
             {...props}

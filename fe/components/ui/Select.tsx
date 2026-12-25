@@ -33,11 +33,11 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 <div className="relative">
                     <select
                         className={cn(
-                            'block w-full rounded-lg border bg-gray-900/50 text-white shadow-sm transition-colors focus:ring-2 focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50 appearance-none',
+                            'block w-full rounded-lg border bg-gray-900/50 text-[var(--text-primary)] shadow-sm transition-colors focus:ring-2 focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50 appearance-none',
                             'px-3 py-2 text-sm',
                             error
                                 ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
-                                : 'border-gray-700 focus:border-purple-500 focus:ring-purple-500/20',
+                                : 'border-gray-700 focus:border-brand-500 focus:ring-brand-500/20',
                             className
                         )}
                         ref={ref}
@@ -47,7 +47,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
                             <option
                                 key={`${option.value || 'empty'}-${index}`}
                                 value={option.value}
-                                className={cn('bg-gray-900 text-white', optionClassName)}
+                                className={cn('bg-gray-900 text-[var(--text-primary)]', optionClassName)}
                             >
                                 {option.label}
                             </option>

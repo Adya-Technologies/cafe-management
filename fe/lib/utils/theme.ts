@@ -14,13 +14,13 @@ export type ThemePalette = {
 export const THEME_STORAGE_KEY = 'theme-palette';
 
 export const defaultPalette: ThemePalette = {
-    primary: '#8b5cf6',
-    secondary: '#3b82f6',
-    accent: '#ec4899',
-    background: '#0a0e1a',
+    primary: '#1673b5',
+    secondary: '#1e8ed6',
+    accent: '#47abe6',
+    background: '#0b1622',
     textPrimary: '#ffffff',
     textMuted: '#cbd5e1',
-    navBackground: '#0f172a',
+    navBackground: '#0d1b2b',
     navText: '#e5e7eb',
     fontFamily: "'Inter', sans-serif",
     googleFont: 'Inter',
@@ -75,10 +75,10 @@ export const applyTheme = (palette: ThemePalette, persist = true) => {
     const primary = palette.primary;
     const secondary = palette.secondary;
     const accent = palette.accent;
-    const background = palette.background || '#0a0e1a';
+    const background = palette.background || '#0b1622';
     const textPrimary = palette.textPrimary || '#ffffff';
     const textMuted = palette.textMuted || '#cbd5e1';
-    const navBackground = palette.navBackground || '#0f172a';
+    const navBackground = palette.navBackground || '#0d1b2b';
     const navText = palette.navText || '#e5e7eb';
     const fontFromGoogle = palette.googleFont
         ? `'${palette.googleFont}', ${palette.googleFont.toLowerCase().includes('sans') ? 'sans-serif' : 'sans-serif'}`
