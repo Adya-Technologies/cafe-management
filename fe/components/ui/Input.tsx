@@ -51,8 +51,8 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
                             className={cn(
                                 'absolute left-4 transition-all duration-200 pointer-events-none',
                                 'top-3 text-base',
-                                'peer-focus:-top-2.5 peer-focus:text-xs peer-focus:bg-gray-900 peer-focus:px-1',
-                                'peer-[:not(:placeholder-shown)]:-top-2.5 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:bg-gray-900 peer-[:not(:placeholder-shown)]:px-1',
+                                'peer-focus:-top-2.5 peer-focus:text-xs peer-focus:bg-[var(--surface-1)] peer-focus:px-1',
+                                'peer-[:not(:placeholder-shown)]:-top-2.5 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:bg-[var(--surface-1)] peer-[:not(:placeholder-shown)]:px-1',
                                 error
                                     ? 'text-red-400'
                                     : focused

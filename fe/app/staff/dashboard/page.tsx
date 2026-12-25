@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { orderService } from '@/lib/api/order-service';
+import { menuService } from '@/lib/api/menu-service';
 import { Order, OrderStatus } from '@/lib/types';
 import { useAuthStore } from '@/lib/store/auth-store';
+import { logger } from '@/lib/utils/logger';
 import { format } from 'date-fns';
 
 export default function DashboardPage() {
@@ -42,6 +44,15 @@ export default function DashboardPage() {
       });
       setCompletedToday(completed);
 
+      // Menu item count for this branch
+      let menuItemCount = 0;
+      try {
+        const menuPage = await menuService.getMenuItemsPage({ branchId: currentBranchId });
+        menuItemCount = menuPage.total;
+      } catch {
+        // leave count at 0 if the menu service is unavailable
+      }
+
       // Calculate stats
       const allOrders = await orderService.getOrders({ branchId: currentBranchId });
       const totalRevenue = allOrders.reduce((sum, order) => sum + order.totalAmount, 0);
@@ -60,12 +71,12 @@ export default function DashboardPage() {
         totalOrders: allOrders.length,
         revenue: totalRevenue,
         customers: uniqueCustomers,
-        menuItems: 0, // This would come from menu service
+        menuItems: menuItemCount,
         averageWaitTime: Math.round(avgWaitTime)
       });
 
     } catch (error) {
-      console.error('Failed to fetch dashboard data:', error);
+      logger.error('Failed to fetch dashboard data:', error);
     } finally {
       setIsLoading(false);
     }
@@ -247,7 +258,7 @@ export default function DashboardPage() {
                     {isLoading ? (
                       <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
                     ) : (
-                      stats.menuItems || '--'
+                      stats.menuItems
                     )}
                   </h3>
                   <p className="text-gray-600 text-sm mt-1">Menu Items</p>

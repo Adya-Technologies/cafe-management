@@ -58,6 +58,11 @@ export default function OrderTrackingPage() {
     ];
     const currentStepIndex = steps.indexOf(order.status);
     const displayToken = order.tokenNumber ?? order.id.slice(0, 8);
+    const isTakeaway = order.orderType === OrderType.TAKEAWAY;
+    const hasToken = order.tokenNumber != null;
+    const tableLabel = order.table?.label?.trim();
+    const primaryLabel = isTakeaway ? 'Token' : hasToken ? 'Token' : tableLabel ? 'Table' : 'Reference';
+    const primaryValue = isTakeaway ? 'Not required' : hasToken ? order.tokenNumber : tableLabel ? tableLabel : displayToken;
 
     return (
         <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8" style={{ background: '#f5fafe' }}>
@@ -104,13 +109,15 @@ export default function OrderTrackingPage() {
                     <div className="p-6">
                         <div className="flex justify-between items-center mb-6 pb-6 border-b border-gray-50">
                             <div>
-                                <p className="text-sm font-medium text-gray-500">Display Token</p>
+                                <p className="text-sm font-medium text-gray-500">{primaryLabel}</p>
                                 <p className="text-3xl font-bold text-gray-900">
-                                    {order.orderType === OrderType.TAKEAWAY ? 'Not required' : displayToken}
+                                    {primaryValue}
                                 </p>
-                                {order.orderType === OrderType.TAKEAWAY && (
+                                {isTakeaway ? (
                                     <p className="text-xs text-gray-500 mt-1">Takeaway orders don&apos;t use tokens.</p>
-                                )}
+                                ) : !hasToken && !tableLabel ? (
+                                    <p className="text-xs text-gray-500 mt-1">Keep this reference for your order.</p>
+                                ) : null}
                             </div>
                             <div className="text-right">
                                 <p className="text-sm font-medium text-gray-500">Total Amount</p>

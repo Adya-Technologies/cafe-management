@@ -137,24 +137,51 @@ export default function TokenPage() {
             `}</style>
 
             <div className="max-w-md w-full space-y-8 text-center token-container">
-                <div>
-                    <h2 className="text-gray-500 text-lg uppercase tracking-wider mb-4 animate-pulse font-bold">Your Order Token</h2>
-                    <div className="gradient-border p-1 rounded-3xl shadow-2xl token-pulse">
-                        <div className="bg-white rounded-[22px] py-16 px-8 relative overflow-hidden">
-                            {/* Shimmer effect */}
-                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-brand-500/5 to-transparent"
-                                style={{
-                                    animation: 'shimmer 3s infinite',
-                                    backgroundSize: '1000px 100%'
-                                }}>
-                            </div>
+                {order.tokenNumber != null ? (
+                    <div>
+                        <h2 className="text-gray-500 text-lg uppercase tracking-wider mb-4 animate-pulse font-bold">Your Order Token</h2>
+                        <div className="gradient-border p-1 rounded-3xl shadow-2xl token-pulse">
+                            <div className="bg-white rounded-[22px] py-16 px-8 relative overflow-hidden">
+                                {/* Shimmer effect */}
+                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-brand-500/5 to-transparent"
+                                    style={{
+                                        animation: 'shimmer 3s infinite',
+                                        backgroundSize: '1000px 100%'
+                                    }}>
+                                </div>
 
-                            <span className="token-number relative text-8xl font-black text-transparent bg-clip-text bg-gradient-to-br from-brand-600 via-brand-500 to-brand-400">
-                                {order.tokenNumber}
-                            </span>
+                                <span className="token-number relative text-8xl font-black text-transparent bg-clip-text bg-gradient-to-br from-brand-600 via-brand-500 to-brand-400">
+                                    {order.tokenNumber}
+                                </span>
+                            </div>
                         </div>
                     </div>
-                </div>
+                ) : (
+                    <div>
+                        <h2 className="text-gray-500 text-lg uppercase tracking-wider mb-4 font-bold">
+                            {order.table?.label ? 'Your Table' : 'Order Received'}
+                        </h2>
+                        <div className="gradient-border p-1 rounded-3xl shadow-2xl token-pulse">
+                            <div className="bg-white rounded-[22px] py-14 px-8 relative overflow-hidden flex flex-col items-center gap-3">
+                                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-brand-500/5 to-transparent"
+                                    style={{ animation: 'shimmer 3s infinite', backgroundSize: '1000px 100%' }}>
+                                </div>
+                                {order.table?.label ? (
+                                    <>
+                                        <span className="relative text-sm font-semibold uppercase tracking-wider text-gray-400">Table</span>
+                                        <span className="token-number relative text-7xl font-black text-transparent bg-clip-text bg-gradient-to-br from-brand-600 via-brand-500 to-brand-400">
+                                            {order.table.label}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <svg className="token-number relative w-24 h-24 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 <div className="space-y-4 success-badge">
                     <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-500/10 border-2 border-green-500 mb-2">
@@ -164,7 +191,11 @@ export default function TokenPage() {
                     </div>
                     <h3 className="text-2xl font-bold text-gray-900">Order Placed Successfully!</h3>
                     <p className="text-gray-600 font-medium">
-                        Please wait for your number to be called. You can track your order status live.
+                        {order.tokenNumber != null
+                            ? 'Please wait for your number to be called. You can track your order status live.'
+                            : order.table?.label
+                                ? 'Your order is being prepared and will be served to your table. You can track its status live.'
+                                : 'Your order is being prepared. You can track its status live.'}
                     </p>
                 </div>
 

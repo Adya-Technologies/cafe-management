@@ -1,5 +1,6 @@
 'use client';
 import { logger } from '@/lib/utils/logger';
+import { toast } from '@/lib/store/toast-store';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -569,12 +570,12 @@ export default function StaffOrdersPage() {
 
   const handleConfirmOrder = async () => {
     if (!selectedBranchId) {
-      alert('Please select a branch to create orders');
+      toast.error('Please select a branch to create orders');
       return;
     }
 
     if (cartItems.length === 0) {
-      alert('Please add items to the cart');
+      toast.error('Please add items to the cart');
       return;
     }
 
@@ -620,7 +621,7 @@ export default function StaffOrdersPage() {
       setDiscountInput('0');
 
       // Show success message
-      alert('Order placed successfully!');
+      toast.success('Order placed successfully!');
 
       // Auto-generate & print KOT for new orders
       try {
@@ -641,7 +642,7 @@ export default function StaffOrdersPage() {
           : typeof error === 'object' && error && 'message' in error && typeof (error as { message?: unknown }).message === 'string'
             ? (error as { message: string }).message
             : 'Unknown error';
-      alert(`Failed to place order: ${errorMessage}`);
+      toast.error(`Failed to place order: ${errorMessage}`);
     } finally {
       setIsSubmittingOrder(false);
     }
@@ -675,7 +676,7 @@ export default function StaffOrdersPage() {
       printPdfBlob(billBlob);
     } catch (error) {
       logger.error('Failed to generate bill:', error);
-      alert('Failed to generate bill. Please try again.');
+      toast.error('Failed to generate bill. Please try again.');
     }
   };
 
@@ -700,7 +701,7 @@ export default function StaffOrdersPage() {
       );
     } catch (error) {
       logger.error('Failed to cancel order:', error);
-      alert('Failed to cancel order. Please try again.');
+      toast.error('Failed to cancel order. Please try again.');
     } finally {
       setUpdatingOrderId(null);
     }
@@ -723,7 +724,7 @@ export default function StaffOrdersPage() {
       }
     } catch (error) {
       logger.error('Failed to update order status:', error);
-      alert('Failed to update order status. Please try again.');
+      toast.error('Failed to update order status. Please try again.');
     } finally {
       setUpdatingOrderId(null);
     }
