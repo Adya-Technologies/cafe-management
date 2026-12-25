@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { AuthService } from './auth.service';
 import { body, validationResult } from 'express-validator';
+import { safeErrorMessage } from '../../utils/errors';
 
 const isDatabaseUnavailableError = (error: unknown) => {
     if (error instanceof Prisma.PrismaClientInitializationError) {
@@ -32,7 +33,7 @@ const getAuthErrorResponse = (error: unknown, fallbackMessage: string) => {
 
     return {
         status: 500,
-        error: error instanceof Error ? error.message : fallbackMessage,
+        error: safeErrorMessage(error, fallbackMessage),
     };
 };
 
@@ -42,16 +43,15 @@ export class AuthController {
         body('password').notEmpty().withMessage('Password is required'),
     ];
 
+    // Public sign-up: only these fields are accepted. role / tenantId / branchIds
+    // are intentionally NOT read here — the new user always becomes the ADMIN of a
+    // brand-new tenant (see AuthService.register).
     static registerValidation = [
         body('email').isEmail().withMessage('Invalid email'),
         body('password')
             .isLength({ min: 6 })
             .withMessage('Password must be at least 6 characters'),
         body('name').notEmpty().withMessage('Name is required'),
-        body('role')
-            .isIn(['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPER_ADMIN'])
-            .withMessage('Invalid role'),
-        body('tenantId').optional().isUUID().withMessage('Invalid tenant'),
     ];
 
     static async login(req: Request, res: Response) {
@@ -78,14 +78,11 @@ export class AuthController {
                 return res.status(400).json({ errors: errors.array() });
             }
 
-            const { email, password, name, role, branchIds, tenantId } = req.body;
+            const { email, password, name } = req.body;
             const result = await AuthService.register({
                 email,
                 password,
                 name,
-                role,
-                branchIds,
-                tenantId,
             });
 
             res.status(201).json(result);

@@ -22,20 +22,6 @@ const normalizeDiscountPercentage = (value?: number) => {
 };
 
 export class OrderService {
-    static async finalizeExpiredCancellations() {
-        const now = new Date();
-        await prisma.order.updateMany({
-            where: {
-                status: 'CANCELLATION_PENDING',
-                cancellationExpiresAt: { lte: now },
-            },
-            data: {
-                status: 'CANCELLED',
-                cancellationFinalizedAt: now,
-            },
-        });
-    }
-
     static async createOrder(
         data: {
             branchId: string;
@@ -161,7 +147,6 @@ export class OrderService {
     }
 
     static async getOrder(id: string, tenantId?: string) {
-        await this.finalizeExpiredCancellations();
 
         const order = await prisma.order.findFirst({
             where: { id, ...(tenantId ? { tenantId } : {}) },
@@ -194,7 +179,6 @@ export class OrderService {
         startDate?: Date;
         endDate?: Date;
     }) {
-        await this.finalizeExpiredCancellations();
 
         const orders = await prisma.order.findMany({
             where: {
@@ -224,7 +208,6 @@ export class OrderService {
     }
 
     static async listOrdersByDevice(deviceId: string) {
-        await this.finalizeExpiredCancellations();
 
         const orders = await prisma.order.findMany({
             where: { deviceId },
@@ -298,6 +281,11 @@ export class OrderService {
         return order;
     }
 
+    /**
+     * Cancels an order immediately. Cancellation is a terminal action in this
+     * product (the staff/admin UI confirms "Mark this order as cancelled?"), so
+     * there is no pending/undo state — an order goes straight to CANCELLED.
+     */
     static async requestCancellation(
         orderId: string,
         userId?: string,
@@ -329,64 +317,8 @@ export class OrderService {
                 status: 'CANCELLED',
                 cancellationRequestedAt: now,
                 cancellationRequestedBy: userId,
-                cancellationExpiresAt: null,
                 cancellationPreviousStatus: existing.status as any,
                 cancellationFinalizedAt: now,
-            },
-            include: {
-                orderItems: { include: { menuItem: true } },
-                branch: true,
-                table: true,
-            },
-        });
-    }
-
-    static async undoCancellation(
-        orderId: string,
-        userId?: string,
-        tenantId?: string,
-        branchIds?: string[]
-    ) {
-        const order = await prisma.order.findFirst({
-            where: {
-                id: orderId,
-                ...(tenantId ? { tenantId } : {}),
-                ...(branchIds && branchIds.length > 0 ? { branchId: { in: branchIds } } : {}),
-            },
-        });
-
-        if (!order) {
-            throw new Error('Order not found');
-        }
-
-        if (order.status !== 'CANCELLATION_PENDING') {
-            throw new Error('No pending cancellation to undo');
-        }
-
-        const now = new Date();
-        if (order.cancellationExpiresAt && order.cancellationExpiresAt <= now) {
-            // finalize immediately
-            await prisma.order.update({
-                where: { id: orderId },
-                data: {
-                    status: 'CANCELLED',
-                    cancellationFinalizedAt: now,
-                },
-            });
-            throw new Error('Cancellation already finalized');
-        }
-
-        const previousStatus = order.cancellationPreviousStatus || 'PENDING';
-
-        return prisma.order.update({
-            where: { id: orderId },
-            data: {
-                status: previousStatus,
-                cancellationRequestedAt: null,
-                cancellationRequestedBy: null,
-                cancellationExpiresAt: null,
-                cancellationPreviousStatus: null,
-                cancellationFinalizedAt: null,
             },
             include: {
                 orderItems: { include: { menuItem: true } },

@@ -21,7 +21,7 @@ export default function ExpensesPage() {
                 const today = toDateInput(new Date());
                 const thisMonth = rows.filter((row) => toDateInput(row.spentAt).slice(0, 7) === today.slice(0, 7));
                 return [
-                    { label: 'This month', value: formatRs(sum(thisMonth)), icon: 'wallet', note: `${thisMonth.length} expenses` },
+                    { label: 'This month', value: formatRs(sum(thisMonth)), icon: 'wallet', note: `${thisMonth.length} ${thisMonth.length === 1 ? 'expense' : 'expenses'}` },
                     { label: 'Today', value: formatRs(sum(rows.filter((row) => toDateInput(row.spentAt) === today))), icon: 'calendar' },
                     { label: 'All time', value: formatRs(sum(rows)), icon: 'cash' },
                 ];

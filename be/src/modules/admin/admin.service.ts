@@ -252,7 +252,19 @@ export class AdminService {
         const branch = await prisma.branch.findFirst({
             where: { id, isActive: true, tenantId },
             include: {
-                users: true,
+                // Never expose password hashes or refresh tokens. Only safe user fields.
+                users: {
+                    select: {
+                        id: true,
+                        email: true,
+                        name: true,
+                        imageUrl: true,
+                        role: true,
+                        isActive: true,
+                        createdAt: true,
+                        updatedAt: true,
+                    },
+                },
                 _count: {
                     select: {
                         menuItems: true,
@@ -574,7 +586,10 @@ export class AdminService {
                     totalSales: branchSalesInfo.sales,
                     cancellationLoss: branchCancellationInfo.cancellationLoss,
                     cancelledOrders: branchCancellationInfo.cancelledOrders,
-                    netSales: branchSalesInfo.sales - branchCancellationInfo.cancellationLoss,
+                    // Net revenue = money actually collected (completed orders).
+                    // Cancelled orders were never earned, so they are reported
+                    // separately as cancellationLoss, not deducted from revenue.
+                    netSales: branchSalesInfo.sales,
                     averageOrderValue,
                 };
             })
@@ -680,7 +695,9 @@ export class AdminService {
             },
             totals: {
                 totalSales,
-                netSales: totalSales - cancellationLoss,
+                // Realised revenue = completed sales. Cancelled orders are tracked
+                // separately in cancellationLoss and are NOT subtracted here.
+                netSales: totalSales,
                 cancellationLoss,
                 totalOrders,
                 completedOrders,

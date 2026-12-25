@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Branch, User, UserRole } from '../types';
+import { logger } from '../utils/logger';
 import { authService } from '../api/auth-service';
 
 interface AuthState {
@@ -101,7 +102,7 @@ export const useAuthStore = create<AuthState>()(
 
             setAuth: (user: User, accessToken: string, refreshToken: string) => {
                 const normalizedUser = normalizeUser(user);
-                console.log('🔐 [AuthStore] setAuth called:', {
+                logger.debug('🔐 [AuthStore] setAuth called:', {
                     userId: user.id,
                     email: user.email,
                     role: user.role,
@@ -114,7 +115,7 @@ export const useAuthStore = create<AuthState>()(
                     localStorage.setItem('access_token', accessToken);
                     localStorage.setItem('refresh_token', refreshToken);
                     localStorage.removeItem('auth_token'); // Cleanup old
-                    console.log('💾 [AuthStore] Tokens saved to localStorage');
+                    logger.debug('💾 [AuthStore] Tokens saved to localStorage');
                 }
 
                 set({
@@ -125,26 +126,26 @@ export const useAuthStore = create<AuthState>()(
                     selectedBranchId: resolveSelectedBranchId(normalizedUser),
                 });
 
-                console.log('✅ [AuthStore] Auth state updated');
+                logger.debug('✅ [AuthStore] Auth state updated');
             },
 
             updateAccessToken: (accessToken: string) => {
-                console.log('🔄 [AuthStore] updateAccessToken called');
+                logger.debug('🔄 [AuthStore] updateAccessToken called');
                 if (typeof window !== 'undefined') {
                     localStorage.setItem('access_token', accessToken);
-                    console.log('💾 [AuthStore] New access token saved to localStorage');
+                    logger.debug('💾 [AuthStore] New access token saved to localStorage');
                 }
                 set({ accessToken });
             },
 
             logout: () => {
-                console.log('🚪 [AuthStore] logout called');
+                logger.debug('🚪 [AuthStore] logout called');
                 // Remove tokens from localStorage
                 if (typeof window !== 'undefined') {
                     localStorage.removeItem('access_token');
                     localStorage.removeItem('refresh_token');
                     localStorage.removeItem('auth_token');
-                    console.log('🗑️ [AuthStore] Tokens removed from localStorage');
+                    logger.debug('🗑️ [AuthStore] Tokens removed from localStorage');
                 }
 
                 set({
@@ -155,16 +156,16 @@ export const useAuthStore = create<AuthState>()(
                     selectedBranchId: null,
                 });
 
-                console.log('✅ [AuthStore] Logged out successfully');
+                logger.debug('✅ [AuthStore] Logged out successfully');
             },
 
             setLoading: (loading: boolean) => {
-                console.log('⏳ [AuthStore] setLoading:', loading);
+                logger.debug('⏳ [AuthStore] setLoading:', loading);
                 set({ isLoading: loading });
             },
 
             setHasHydrated: (state: boolean) => {
-                console.log('💧 [AuthStore] setHasHydrated:', state);
+                logger.debug('💧 [AuthStore] setHasHydrated:', state);
                 set({ hasHydrated: state });
             },
 
@@ -214,7 +215,7 @@ export const useAuthStore = create<AuthState>()(
                         return;
                     }
 
-                    // console.error('Failed to refresh user:', error);
+                    // logger.error('Failed to refresh user:', error);
                 }
             },
         }),
@@ -228,9 +229,9 @@ export const useAuthStore = create<AuthState>()(
                 selectedBranchId: state.selectedBranchId,
             }),
             onRehydrateStorage: () => {
-                console.log('🌊 [AuthStore] Starting rehydration from localStorage...');
+                logger.debug('🌊 [AuthStore] Starting rehydration from localStorage...');
                 return (state) => {
-                    console.log('✨ [AuthStore] Rehydration complete:', {
+                    logger.debug('✨ [AuthStore] Rehydration complete:', {
                         hasUser: !!state?.user,
                         isAuthenticated: state?.isAuthenticated,
                         hasAccessToken: !!state?.accessToken,

@@ -25,7 +25,11 @@ export const authenticate = (
         }
 
         const token = authHeader.substring(7);
-        const secret = process.env.JWT_SECRET || 'default-secret';
+        const secret = process.env.JWT_SECRET;
+        if (!secret || secret.trim().length < 16) {
+            // Misconfiguration: refuse rather than fall back to a known default key.
+            return res.status(500).json({ error: 'Server auth is misconfigured' });
+        }
 
         const decoded = jwt.verify(token, secret) as {
             id: string;

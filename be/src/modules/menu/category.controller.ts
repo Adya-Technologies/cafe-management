@@ -1,5 +1,6 @@
 import { Response } from 'express';
 import { body, validationResult } from 'express-validator';
+import { safeErrorMessage } from '../../utils/errors';
 import { AuthRequest } from '../../middleware/auth';
 import { CategoryService } from './category.service';
 
@@ -63,7 +64,7 @@ export class CategoryController {
             res.status(201).json(category);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to create category',
+                error: safeErrorMessage(error, 'Failed to create category'),
             });
         }
     }
@@ -101,7 +102,7 @@ export class CategoryController {
             res.json(categories);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch categories',
+                error: safeErrorMessage(error, 'Failed to fetch categories'),
             });
         }
     }
@@ -114,7 +115,7 @@ export class CategoryController {
             res.json(category);
         } catch (error) {
             res.status(404).json({
-                error: error instanceof Error ? error.message : 'Category not found',
+                error: safeErrorMessage(error, 'Category not found'),
             });
         }
     }
@@ -153,7 +154,7 @@ export class CategoryController {
             res.json(category);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to update category',
+                error: safeErrorMessage(error, 'Failed to update category'),
             });
         }
     }
@@ -180,7 +181,7 @@ export class CategoryController {
             res.json(result);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to delete category',
+                error: safeErrorMessage(error, 'Failed to delete category'),
             });
         }
     }

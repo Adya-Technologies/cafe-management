@@ -23,9 +23,15 @@ interface FieldDef {
     min?: number;
     max?: number;
     oneOf?: readonly string[];
+    /** Optional format check for string fields. */
+    format?: 'email' | 'phone';
     /** For type "ref": the Prisma delegate the id must exist in, within the same branch. */
     ref?: 'supplier' | 'inventoryItem' | 'menuItem' | 'table';
 }
+
+// Pragmatic, permissive patterns: reject obvious junk without blocking valid input.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^[+]?[0-9().\s-]{7,20}$/;
 
 interface ResourceDef {
     model: 'supplier' | 'inventoryItem' | 'purchase' | 'recipe' | 'reservation' | 'expense' | 'offer';
@@ -45,8 +51,8 @@ export const RESOURCES: Record<string, ResourceDef> = {
         fields: {
             name: { type: 'string', label: 'Name', required: true },
             contactName: { type: 'string', label: 'Contact person' },
-            phone: { type: 'string', label: 'Phone' },
-            email: { type: 'string', label: 'Email' },
+            phone: { type: 'string', label: 'Phone', format: 'phone' },
+            email: { type: 'string', label: 'Email', format: 'email' },
             address: { type: 'string', label: 'Address' },
             isActive: { type: 'boolean', label: 'Active' },
         },
@@ -101,7 +107,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
         label: 'Reservation',
         fields: {
             customerName: { type: 'string', label: 'Guest name', required: true },
-            customerPhone: { type: 'string', label: 'Phone', required: true },
+            customerPhone: { type: 'string', label: 'Phone', required: true, format: 'phone' },
             partySize: { type: 'int', label: 'Guests', required: true, min: 1, max: 500 },
             reservedAt: { type: 'date', label: 'Date and time', required: true },
             tableId: { type: 'ref', label: 'Table', ref: 'table' },
@@ -180,6 +186,10 @@ const parseField = (def: FieldDef, raw: unknown) => {
             const value = raw.trim();
             if (value.length > 2000) throw new OperationsError(`${def.label} is too long`);
             if (def.oneOf && !def.oneOf.includes(value)) throw new OperationsError(`${def.label} is not valid`);
+            if (def.format === 'email' && !EMAIL_RE.test(value))
+                throw new OperationsError(`${def.label} must be a valid email address`);
+            if (def.format === 'phone' && !PHONE_RE.test(value))
+                throw new OperationsError(`${def.label} must be a valid phone number`);
             return value;
         }
     }

@@ -1,4 +1,5 @@
 'use client';
+import { logger } from '@/lib/utils/logger';
 
 import { PageHeader } from '@/components/operations/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -57,7 +58,7 @@ export default function MenuPage() {
                 setFilters((prev) => ({ ...prev, branchId: branchesData[0].id }));
             }
         } catch (error) {
-            console.log('Failed to load data:', error);
+            logger.debug('Failed to load data:', error);
             setToast({
                 message: 'Failed to load menu data',
                 type: 'error',
@@ -85,7 +86,7 @@ export default function MenuPage() {
                 setCurrentPage(response.page);
             }
         } catch (error) {
-            console.log('Failed to load items:', error);
+            logger.debug('Failed to load items:', error);
         } finally {
             setIsLoadingItems(false);
         }

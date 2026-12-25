@@ -1,4 +1,5 @@
 'use client';
+import { logger } from '@/lib/utils/logger';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -28,12 +29,12 @@ export default function LoginPage() {
 
     const onSubmit = async (data: LoginFormData) => {
         try {
-            console.log('🔑 [Login] Submitting login form:', { email: data.email });
+            logger.debug('🔑 [Login] Submitting login form:', { email: data.email });
             setIsLoading(true);
             setError('');
 
             const response = await authService.login(data);
-            console.log('✅ [Login] Login API response:', {
+            logger.debug('✅ [Login] Login API response:', {
                 userId: response.user.id,
                 email: response.user.email,
                 role: response.user.role,
@@ -42,22 +43,22 @@ export default function LoginPage() {
             });
 
             setAuth(response.user, response.accessToken, response.refreshToken);
-            console.log('💾 [Login] Auth state updated via setAuth');
+            logger.debug('💾 [Login] Auth state updated via setAuth');
 
             // Redirect based on role
             if (response.user.role === 'ADMIN' || response.user.role === 'SUPER_ADMIN') {
-                console.log('🔀 [Login] Redirecting to /admin');
+                logger.debug('🔀 [Login] Redirecting to /admin');
                 router.push('/admin');
             } else if (response.user.role === 'MANAGER' || response.user.role === 'EMPLOYEE') {
-                console.log('🔀 [Login] Redirecting to /staff/orders');
+                logger.debug('🔀 [Login] Redirecting to /staff/orders');
                 router.push('/staff/orders');
             } else {
-                console.log('🔀 [Login] Redirecting to /');
+                logger.debug('🔀 [Login] Redirecting to /');
                 router.push('/');
             }
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : 'Login failed. Please try again.';
-            // console.error('❌ [Login] Login failed:', err);
+            // logger.error('❌ [Login] Login failed:', err);
             setError(message);
         } finally {
             setIsLoading(false);

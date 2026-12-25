@@ -32,26 +32,29 @@ export const useCartStore = create<CartState>()(
             addItem: (menuItem: MenuItem) => {
                 const { items, branchId } = get();
 
-                // If cart has items from different branch, clear it
-                if (branchId && branchId !== menuItem.branchId) {
-                    set({ items: [], branchId: menuItem.branchId, tableId: null, tableLabel: null });
-                }
+                // If the cart holds items from a different branch, start fresh.
+                // Compute from an empty base so the switched-away items are dropped
+                // (previously the stale `items` closure kept both branches' items,
+                // which broke checkout).
+                const switchingBranch = branchId !== null && branchId !== menuItem.branchId;
+                const baseItems = switchingBranch ? [] : items;
 
-                // Check if item already exists
-                const existingItemIndex = items.findIndex(
+                const existingItemIndex = baseItems.findIndex(
                     (item) => item.menuItem.id === menuItem.id
                 );
 
                 if (existingItemIndex > -1) {
-                    // Update quantity
-                    const newItems = [...items];
-                    newItems[existingItemIndex].quantity += 1;
-                    set({ items: newItems });
+                    const newItems = baseItems.map((item, index) =>
+                        index === existingItemIndex
+                            ? { ...item, quantity: item.quantity + 1 }
+                            : item
+                    );
+                    set({ items: newItems, branchId: menuItem.branchId });
                 } else {
-                    // Add new item
                     set({
-                        items: [...items, { menuItem, quantity: 1 }],
+                        items: [...baseItems, { menuItem, quantity: 1 }],
                         branchId: menuItem.branchId,
+                        ...(switchingBranch ? { tableId: null, tableLabel: null } : {}),
                     });
                 }
             },

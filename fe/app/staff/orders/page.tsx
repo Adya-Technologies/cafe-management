@@ -1,4 +1,5 @@
 'use client';
+import { logger } from '@/lib/utils/logger';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
@@ -146,7 +147,7 @@ export default function StaffOrdersPage() {
       const orders = await orderService.getActiveOrders(selectedBranchId);
       setLiveOrders(orders);
     } catch (error) {
-      // console.error('Failed to fetch live orders:', error);
+      // logger.error('Failed to fetch live orders:', error);
       setLiveOrders([]);
     } finally {
       setIsLoadingOrders(false);
@@ -168,7 +169,7 @@ export default function StaffOrdersPage() {
       });
       setHistoryOrders(combined);
     } catch (error) {
-      console.error('Failed to fetch order history:', error);
+      logger.error('Failed to fetch order history:', error);
       setHistoryOrders([]);
     } finally {
       setIsLoadingHistory(false);
@@ -362,7 +363,7 @@ export default function StaffOrdersPage() {
           return;
         }
 
-        console.error('Failed to fetch menu categories:', getRequestErrorMessage(error));
+        logger.error('Failed to fetch menu categories:', getRequestErrorMessage(error));
         setMenuCategories([]);
       }
     };
@@ -432,7 +433,7 @@ export default function StaffOrdersPage() {
         return;
       }
 
-      console.error('Failed to fetch menu items:', getRequestErrorMessage(error));
+      logger.error('Failed to fetch menu items:', getRequestErrorMessage(error));
       setMenuItems([]);
       setRelatedMenuItems([]);
       setMenuPage(1);
@@ -465,7 +466,7 @@ export default function StaffOrdersPage() {
           return;
         }
 
-        console.error('Failed to fetch branch info:', getRequestErrorMessage(error));
+        logger.error('Failed to fetch branch info:', getRequestErrorMessage(error));
         setBranchInfo(null);
       }
     };
@@ -601,11 +602,11 @@ export default function StaffOrdersPage() {
         items: summarizedOrderItems
       };
 
-      console.log('Creating order with data:', orderData);
+      logger.debug('Creating order with data:', orderData);
 
       // Create the order
       const newOrder = await orderService.createStaffOrder(orderData);
-      console.log('Order created successfully:', newOrder);
+      logger.debug('Order created successfully:', newOrder);
 
       // Clear cart and close checkout
       setCartItems([]);
@@ -625,7 +626,7 @@ export default function StaffOrdersPage() {
       try {
         await handlePrintKOT(newOrder.id);
       } catch (printError) {
-        console.error('Failed to auto-print KOT:', printError);
+        logger.error('Failed to auto-print KOT:', printError);
       }
 
       // Switch to live orders view and refresh
@@ -633,7 +634,7 @@ export default function StaffOrdersPage() {
       await fetchLiveOrders();
 
     } catch (error) {
-      console.error('Failed to create order:', error);
+      logger.error('Failed to create order:', error);
       const errorMessage =
         error instanceof Error
           ? error.message
@@ -673,7 +674,7 @@ export default function StaffOrdersPage() {
       orderService.downloadPDF(billBlob, `bill-${orderId}.pdf`);
       printPdfBlob(billBlob);
     } catch (error) {
-      console.error('Failed to generate bill:', error);
+      logger.error('Failed to generate bill:', error);
       alert('Failed to generate bill. Please try again.');
     }
   };
@@ -698,7 +699,7 @@ export default function StaffOrdersPage() {
         ])
       );
     } catch (error) {
-      console.error('Failed to cancel order:', error);
+      logger.error('Failed to cancel order:', error);
       alert('Failed to cancel order. Please try again.');
     } finally {
       setUpdatingOrderId(null);
@@ -717,11 +718,11 @@ export default function StaffOrdersPage() {
         try {
           await handlePrintBill(orderId);
         } catch (printError) {
-          console.error('Failed to auto-print bill:', printError);
+          logger.error('Failed to auto-print bill:', printError);
         }
       }
     } catch (error) {
-      console.error('Failed to update order status:', error);
+      logger.error('Failed to update order status:', error);
       alert('Failed to update order status. Please try again.');
     } finally {
       setUpdatingOrderId(null);
@@ -757,7 +758,7 @@ export default function StaffOrdersPage() {
         setUnreadNotificationsCount(combined.length);
       }
     } catch (error) {
-      // console.error('Failed to fetch notifications:', error);
+      // logger.error('Failed to fetch notifications:', error);
     }
   };
 

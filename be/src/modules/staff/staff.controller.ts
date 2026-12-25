@@ -97,31 +97,6 @@ export class StaffController {
         }
     }
 
-    static async undoCancellation(req: AuthRequest, res: Response) {
-        try {
-            const { id } = req.params;
-            const staffId = req.user?.id;
-            const tenantId = req.user?.tenantId;
-            const userBranchIds = req.user?.branchIds || [];
-
-            // For managers/employees, retrieve the order first to check branch access
-            if (req.user?.role === 'MANAGER' || req.user?.role === 'EMPLOYEE') {
-                const order = await OrderService.getOrder(id as string, tenantId);
-                if (!userBranchIds.includes(order.branchId)) {
-                    return res.status(403).json({ error: 'Forbidden: Not your branch' });
-                }
-            }
-
-            const order = await OrderService.undoCancellation(id as string, staffId, tenantId, userBranchIds);
-
-            res.json(order);
-        } catch (error) {
-            res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to undo cancellation',
-            });
-        }
-    }
-
     static async generateKOT(req: AuthRequest, res: Response) {
         try {
             const { id } = req.params;

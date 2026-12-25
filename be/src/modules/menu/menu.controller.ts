@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../../middleware/auth';
 import { MenuService } from './menu.service';
 import { body, validationResult } from 'express-validator';
+import { safeErrorMessage } from '../../utils/errors';
 import { getBranchUploadDirName } from '../../middleware/upload';
 
 const isManager = (req: AuthRequest) =>
@@ -199,7 +200,7 @@ export class MenuController {
             res.status(201).json(menuItem);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to create menu item',
+                error: safeErrorMessage(error, 'Failed to create menu item'),
             });
         }
     }
@@ -263,7 +264,7 @@ export class MenuController {
             res.json(menuItems);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch menu items',
+                error: safeErrorMessage(error, 'Failed to fetch menu items'),
             });
         }
     }
@@ -276,7 +277,7 @@ export class MenuController {
             res.json(menuItem);
         } catch (error) {
             res.status(404).json({
-                error: error instanceof Error ? error.message : 'Menu item not found',
+                error: safeErrorMessage(error, 'Menu item not found'),
             });
         }
     }
@@ -343,7 +344,7 @@ export class MenuController {
             res.json(menuItem);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to update menu item',
+                error: safeErrorMessage(error, 'Failed to update menu item'),
             });
         }
     }
@@ -372,7 +373,7 @@ export class MenuController {
             res.json(result);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to delete menu item',
+                error: safeErrorMessage(error, 'Failed to delete menu item'),
             });
         }
     }
@@ -386,7 +387,7 @@ export class MenuController {
             res.json(menu);
         } catch (error) {
             res.status(404).json({
-                error: error instanceof Error ? error.message : 'Menu not found',
+                error: safeErrorMessage(error, 'Menu not found'),
             });
         }
     }

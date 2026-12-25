@@ -22,9 +22,6 @@ router.get('/orders/status/:status', StaffController.getOrdersByStatus);
 // Complete an order
 router.put('/orders/:id/complete', StaffController.completeOrder);
 
-// Undo cancellation within grace period
-router.put('/orders/:id/undo-cancel', StaffController.undoCancellation);
-
 // Generate KOT
 router.get('/orders/:id/kot', StaffController.generateKOT);
 

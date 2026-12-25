@@ -1,4 +1,5 @@
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { logger } from '../utils/logger';
 import { API_BASE_URL } from './base-url';
 
 // Create axios instance
@@ -15,7 +16,7 @@ apiClient.interceptors.request.use(
         // Get token from localStorage
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
 
-        console.log('🌐 [API] Request:', {
+        logger.debug('🌐 [API] Request:', {
             method: config.method?.toUpperCase(),
             url: config.url,
             hasToken: !!token,
@@ -29,7 +30,7 @@ apiClient.interceptors.request.use(
         return config;
     },
     (error) => {
-        console.error('❌ [API] Request error:', error);
+        logger.error('❌ [API] Request error:', error);
         return Promise.reject(error);
     }
 );
@@ -75,10 +76,10 @@ apiClient.interceptors.response.use(
         const hadAuthHeader = Boolean(originalRequest?.headers?.Authorization);
 
         if (error.response?.status === 401 && !isAuthHandshakeRequest) {
-            console.log('🚨 [API] 401 Unauthorized - Token may be expired');
+            logger.debug('🚨 [API] 401 Unauthorized - Token may be expired');
 
             if (isRefreshing && originalRequest) {
-                console.log('⏳ [API] Token refresh already in progress, queuing request');
+                logger.debug('⏳ [API] Token refresh already in progress, queuing request');
                 return new Promise<string | null>(function (resolve, reject) {
                     failedQueue.push({ resolve, reject });
                 }).then(token => {
@@ -101,10 +102,10 @@ apiClient.interceptors.response.use(
             const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('refresh_token') : null;
             const accessToken = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
 
-            console.log('🔄 [API] Attempting token refresh:', { hasRefreshToken: !!refreshToken });
+            logger.debug('🔄 [API] Attempting token refresh:', { hasRefreshToken: !!refreshToken });
 
             if (!refreshToken || refreshToken === 'undefined') {
-                console.log('❌ [API] No refresh token available');
+                logger.debug('❌ [API] No refresh token available');
                 // If the user was never logged in (no tokens or no auth header), don't force a redirect on public pages
                 if (!accessToken || !hadAuthHeader) {
                     return Promise.reject(error);
@@ -114,7 +115,7 @@ apiClient.interceptors.response.use(
             }
 
             try {
-                console.log('🔄 [API] Calling refresh token endpoint');
+                logger.debug('🔄 [API] Calling refresh token endpoint');
                 // Determine the refresh URL - avoid circular dependency if possible, but basic fetch works
                 const response = await axios.post(`${API_BASE_URL}/auth/refresh-token`, {
                     refreshToken
@@ -122,12 +123,12 @@ apiClient.interceptors.response.use(
 
                 const { accessToken, refreshToken: newRefreshToken } = response.data;
 
-                console.log('✅ [API] Token refresh successful');
+                logger.debug('✅ [API] Token refresh successful');
 
                 if (typeof window !== 'undefined') {
                     localStorage.setItem('access_token', accessToken);
                     localStorage.setItem('refresh_token', newRefreshToken);
-                    console.log('💾 [API] New tokens saved to localStorage');
+                    logger.debug('💾 [API] New tokens saved to localStorage');
                 }
 
                 // Update zustand store if possible, but local storage is enough for the retried request
@@ -143,7 +144,7 @@ apiClient.interceptors.response.use(
                 return apiClient(originalRequest as InternalAxiosRequestConfig);
 
             } catch (err) {
-                console.error('❌ [API] Token refresh failed:', err);
+                logger.error('❌ [API] Token refresh failed:', err);
                 processQueue(err, null);
                 handleLogout();
                 return Promise.reject(err);
@@ -169,12 +170,12 @@ apiClient.interceptors.response.use(
 );
 
 const handleLogout = () => {
-    console.log('🚪 [API] handleLogout called - clearing tokens and redirecting');
+    logger.debug('🚪 [API] handleLogout called - clearing tokens and redirecting');
     if (typeof window !== 'undefined') {
         localStorage.removeItem('access_token');
         localStorage.removeItem('refresh_token');
         localStorage.removeItem('auth_user');
-        console.log('🗑️ [API] Tokens cleared, redirecting to /login');
+        logger.debug('🗑️ [API] Tokens cleared, redirecting to /login');
         window.location.href = '/login';
     }
 };

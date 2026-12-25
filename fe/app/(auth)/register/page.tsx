@@ -8,7 +8,6 @@ import Link from 'next/link';
 import { authService } from '@/lib/api/auth-service';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { registerSchema, RegisterFormData } from '@/lib/utils/validation';
-import { UserRole } from '@/lib/types';
 import Button from '@/components/ui/Button';
 import BrandMark from '@/components/ui/BrandMark';
 import Input from '@/components/ui/Input';
@@ -25,9 +24,6 @@ export default function RegisterPage() {
         formState: { errors },
     } = useForm<RegisterFormData>({
         resolver: zodResolver(registerSchema),
-        defaultValues: {
-            role: UserRole.MANAGER,
-        },
     });
 
     const onSubmit = async (data: RegisterFormData) => {
@@ -38,14 +34,8 @@ export default function RegisterPage() {
             const response = await authService.register(data);
             setAuth(response.user, response.accessToken, response.refreshToken);
 
-            // Redirect based on role
-            if (response.user.role === 'ADMIN') {
-                router.push('/admin');
-            } else if (response.user.role === 'MANAGER' || response.user.role === 'EMPLOYEE') {
-                router.push('/admin/reports');
-            } else {
-                router.push('/');
-            }
+            // New sign-ups are always the ADMIN/owner of a fresh cafe.
+            router.push('/admin');
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : 'Registration failed. Please try again.';
             setError(message);
@@ -107,20 +97,10 @@ export default function RegisterPage() {
                             error={errors.password?.message}
                         />
 
-                        <div className="space-y-2">
-                            <label className="text-sm text-gray-400">Role</label>
-                            <select
-                                {...register('role')}
-                                className="w-full rounded-lg border border-gray-700 bg-gray-900/50 px-4 py-3 text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:border-brand-500 focus:ring-brand-500/30"
-                            >
-                                <option value={UserRole.ADMIN}>Admin</option>
-                                <option value={UserRole.MANAGER}>Manager</option>
-                                <option value={UserRole.EMPLOYEE}>Employee</option>
-                            </select>
-                            {errors.role && (
-                                <p className="text-sm text-red-400">{errors.role.message}</p>
-                            )}
-                        </div>
+                        <p className="text-xs text-gray-500">
+                            Signing up creates your own cafe workspace. You can add
+                            managers and staff from the admin dashboard afterwards.
+                        </p>
 
                         <Button
                             type="submit"

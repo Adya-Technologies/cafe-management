@@ -137,11 +137,6 @@ export const orderService = {
         return normalizeOrder(response.data);
     },
 
-    async undoCancellation(id: string): Promise<Order> {
-        const response = await apiClient.put<Order>(`/staff/orders/${id}/undo-cancel`);
-        return normalizeOrder(response.data);
-    },
-
     async generateKOT(id: string): Promise<Blob> {
         const response = await apiClient.get(`/staff/orders/${id}/kot?t=${Date.now()}`, {
             responseType: 'blob',

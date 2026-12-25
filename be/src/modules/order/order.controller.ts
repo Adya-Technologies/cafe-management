@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../../middleware/auth';
 import { OrderService } from './order.service';
 import { body, validationResult } from 'express-validator';
+import { safeErrorMessage } from '../../utils/errors';
 
 export class OrderController {
     static createOrderValidation = [
@@ -69,7 +70,7 @@ export class OrderController {
             res.status(201).json(order);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to create order',
+                error: safeErrorMessage(error, 'Failed to create order'),
             });
         }
     }
@@ -77,12 +78,28 @@ export class OrderController {
     static async getOrder(req: Request, res: Response) {
         try {
             const { id } = req.params;
-            const order = await OrderService.getOrder(id as string, (req as AuthRequest).user?.tenantId);
+            const authUser = (req as AuthRequest).user;
+            const order = await OrderService.getOrder(id as string, authUser?.tenantId);
+
+            // This endpoint is public (order tracking). For unauthenticated callers,
+            // strip fields that are not needed to track an order so a leaked/guessed
+            // order id cannot expose customer PII or internal identifiers.
+            if (!authUser) {
+                const {
+                    customerPhone,
+                    deviceId,
+                    tenantId,
+                    completedBy,
+                    cancellationRequestedBy,
+                    ...publicOrder
+                } = order as Record<string, unknown>;
+                return res.json(publicOrder);
+            }
 
             res.json(order);
         } catch (error) {
             res.status(404).json({
-                error: error instanceof Error ? error.message : 'Order not found',
+                error: safeErrorMessage(error, 'Order not found'),
             });
         }
     }
@@ -100,7 +117,7 @@ export class OrderController {
             res.json(orders);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch orders for device',
+                error: safeErrorMessage(error, 'Failed to fetch orders for device'),
             });
         }
     }
@@ -144,7 +161,7 @@ export class OrderController {
             res.json(orders);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch orders',
+                error: safeErrorMessage(error, 'Failed to fetch orders'),
             });
         }
     }
@@ -179,7 +196,7 @@ export class OrderController {
             res.json(order);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to update order',
+                error: safeErrorMessage(error, 'Failed to update order'),
             });
         }
     }

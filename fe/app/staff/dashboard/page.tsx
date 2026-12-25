@@ -80,6 +80,16 @@ export default function DashboardPage() {
     const interval = setInterval(fetchDashboardData, 30000);
     return () => clearInterval(interval);
   }, [currentBranchId]);
+
+  // Real branch and recent orders for this dashboard (no placeholder data).
+  const activeBranch = user?.branches?.find((b) => b.id === currentBranchId) || null;
+  const recentOrders = [...completedToday, ...activeOrders]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
+    .slice(0, 5);
+
   return (
     <div className="min-h-screen" style={{ backgroundColor: '#f8fafc', fontFamily: 'inherit' }}>
       <div className="max-w-7xl mx-auto bg-white min-h-screen relative">
@@ -136,16 +146,13 @@ export default function DashboardPage() {
                     </svg>
                   </div>
                   <div className="flex-1">
-                    <h2 className="text-xl font-semibold text-gray-900" style={{ fontFamily: 'Jakarta Sans, sans-serif' }}>Name Of the restro</h2>
+                    <h2 className="text-xl font-semibold text-gray-900" style={{ fontFamily: 'Jakarta Sans, sans-serif' }}>{activeBranch?.name || 'Select a branch'}</h2>
                     <div className="flex items-center text-sm text-gray-600 mt-2">
                       <svg className="w-4 h-4 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
-                      <span>Location</span>
-                      <svg className="w-4 h-4 ml-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
+                      <span>{activeBranch?.location || '—'}</span>
                     </div>
                   </div>
                 </div>
@@ -313,23 +320,27 @@ export default function DashboardPage() {
                 <h2 className="text-xl font-semibold text-gray-900 mb-6">Recent Orders</h2>
 
                 <div className="space-y-4">
-                  {[1, 2, 3, 4, 5].map((order) => (
-                    <div key={order} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-all duration-200">
-                      <div className="flex items-center space-x-4">
-                        <div className="w-10 h-10 bg-brand-100 rounded-full flex items-center justify-center">
-                          <span className="text-sm font-medium text-brand-600">#00{order}</span>
+                  {recentOrders.length === 0 ? (
+                    <p className="text-sm text-gray-500 py-6 text-center">No recent orders.</p>
+                  ) : (
+                    recentOrders.map((order) => (
+                      <div key={order.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-all duration-200">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-10 h-10 bg-brand-100 rounded-full flex items-center justify-center">
+                            <span className="text-sm font-medium text-brand-600">{order.tokenNumber ? `#${order.tokenNumber}` : '—'}</span>
+                          </div>
+                          <div>
+                            <p className="font-medium text-gray-900" style={{ fontFamily: 'Jakarta Sans, sans-serif' }}>{order.customerName || (order.orderType === 'TAKEAWAY' ? 'Takeaway' : 'Dine-in')}</p>
+                            <p className="text-sm text-gray-600">{order.table?.label ? order.table.label : order.status}</p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="font-medium text-gray-900" style={{ fontFamily: 'Jakarta Sans, sans-serif' }}>Order #{order}</p>
-                          <p className="text-sm text-gray-600">Table {order + 1}</p>
+                        <div className="text-right">
+                          <p className="font-medium text-gray-900">Rs {order.totalAmount.toLocaleString()}</p>
+                          <p className="text-sm text-gray-600">{format(new Date(order.createdAt), 'p')}</p>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className="font-medium text-gray-900">${(order * 15.99).toFixed(2)}</p>
-                        <p className="text-sm text-gray-600">2 min ago</p>
-                      </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
             </section>

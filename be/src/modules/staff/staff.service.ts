@@ -3,7 +3,6 @@ import { OrderService } from '../order/order.service';
 
 export class StaffService {
     static async getActiveOrders(branchId?: string, tenantId?: string) {
-        await OrderService.finalizeExpiredCancellations();
         const orders = await prisma.order.findMany({
             where: {
                 ...(tenantId ? { tenantId } : {}),
@@ -28,7 +27,6 @@ export class StaffService {
     }
 
     static async getOrdersByStatus(branchId: string, status: string, tenantId?: string) {
-        await OrderService.finalizeExpiredCancellations();
         const orders = await prisma.order.findMany({
             where: {
                 branchId,

@@ -30,6 +30,7 @@ export interface LoginCredentials {
     password: string;
 }
 
+// Used by the admin "create employee" flow (role is chosen by an authenticated admin).
 export interface RegisterData {
     name: string;
     email: string;
@@ -38,6 +39,14 @@ export interface RegisterData {
     branchIds?: string[];
     tenantId?: string;
     imageFile?: File | null;
+}
+
+// Public self-service sign-up: never carries a role/tenant/branch (the server
+// always makes the signer the ADMIN owner of a brand-new tenant).
+export interface SignupData {
+    name: string;
+    email: string;
+    password: string;
 }
 
 // Branch Types

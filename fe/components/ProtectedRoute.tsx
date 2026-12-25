@@ -1,4 +1,5 @@
 'use client';
+import { logger } from '@/lib/utils/logger';
 
 import React, { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -25,7 +26,7 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
     }, [requiredRole]);
     const allowedRolesKey = allowedRoles?.join(',') || '';
 
-    console.log('🔒 [ProtectedRoute] Render:', {
+    logger.debug('🔒 [ProtectedRoute] Render:', {
         hasHydrated,
         isAuthenticated,
         user: user ? { id: user.id, email: user.email, role: user.role } : null,
@@ -37,11 +38,11 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
     // CRITICAL FIX: Manually set hydrated on mount if Zustand persist callback doesn't fire
     useEffect(() => {
         if (!hasHydrated) {
-            console.log('🔧 [ProtectedRoute] Manually checking hydration status...');
+            logger.debug('🔧 [ProtectedRoute] Manually checking hydration status...');
             // Give Zustand persist a moment to hydrate
             const timer = setTimeout(() => {
                 if (!hasHydrated) {
-                    console.log('⚠️ [ProtectedRoute] Zustand persist callback did not fire, manually setting hydrated');
+                    logger.debug('⚠️ [ProtectedRoute] Zustand persist callback did not fire, manually setting hydrated');
                     setHasHydrated(true);
                 }
             }, 100);
@@ -55,7 +56,7 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
             const localAccessToken = localStorage.getItem('access_token');
             const localRefreshToken = localStorage.getItem('refresh_token');
 
-            console.log('🔄 [ProtectedRoute] Token sync check:', {
+            logger.debug('🔄 [ProtectedRoute] Token sync check:', {
                 hasLocalAccessToken: !!localAccessToken,
                 hasLocalRefreshToken: !!localRefreshToken,
                 needsSync: !localAccessToken || !localRefreshToken
@@ -63,24 +64,24 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
 
             if (!localAccessToken) {
                 localStorage.setItem('access_token', accessToken);
-                console.log('✅ [ProtectedRoute] Synced access_token to localStorage');
+                logger.debug('✅ [ProtectedRoute] Synced access_token to localStorage');
             }
             if (!localRefreshToken) {
                 localStorage.setItem('refresh_token', refreshToken);
-                console.log('✅ [ProtectedRoute] Synced refresh_token to localStorage');
+                logger.debug('✅ [ProtectedRoute] Synced refresh_token to localStorage');
             }
         }
     }, [isAuthenticated, accessToken, refreshToken]);
 
     useEffect(() => {
-        console.log('🎯 [ProtectedRoute] Auth check effect:', { hasHydrated, isAuthenticated });
+        logger.debug('🎯 [ProtectedRoute] Auth check effect:', { hasHydrated, isAuthenticated });
 
         // Check localStorage directly to debug
         const storageData = localStorage.getItem('auth-storage');
         const localAccessToken = localStorage.getItem('access_token');
         const localRefreshToken = localStorage.getItem('refresh_token');
 
-        console.log('🔍 [ProtectedRoute] localStorage contents:', {
+        logger.debug('🔍 [ProtectedRoute] localStorage contents:', {
             hasAuthStorage: !!storageData,
             authStoragePreview: storageData ? storageData.substring(0, 100) + '...' : null,
             hasLocalAccessToken: !!localAccessToken,
@@ -94,35 +95,35 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
 
         // Don't check auth until Zustand persist has rehydrated
         if (!hasHydrated) {
-            console.log('⏳ [ProtectedRoute] Waiting for hydration...');
+            logger.debug('⏳ [ProtectedRoute] Waiting for hydration...');
             return;
         }
 
-        console.log('✨ [ProtectedRoute] Hydration complete, checking auth...');
+        logger.debug('✨ [ProtectedRoute] Hydration complete, checking auth...');
 
         if (!isAuthenticated) {
-            console.log('❌ [ProtectedRoute] NOT authenticated, redirecting to /login');
+            logger.debug('❌ [ProtectedRoute] NOT authenticated, redirecting to /login');
             router.push('/login');
             return;
         }
 
-        console.log('✅ [ProtectedRoute] Authenticated!');
+        logger.debug('✅ [ProtectedRoute] Authenticated!');
 
         if (allowedRoles && (!user?.role || !allowedRoles.includes(user.role))) {
-            console.log('⚠️ [ProtectedRoute] Role mismatch:', {
+            logger.debug('⚠️ [ProtectedRoute] Role mismatch:', {
                 required: allowedRoles,
                 actual: user?.role
             });
 
             // Redirect to appropriate dashboard based on actual role
             if (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') {
-                console.log('🔀 [ProtectedRoute] Redirecting to /admin');
+                logger.debug('🔀 [ProtectedRoute] Redirecting to /admin');
                 router.push('/admin');
             } else if (user?.role === 'MANAGER' || user?.role === 'EMPLOYEE') {
-                console.log('🔀 [ProtectedRoute] Redirecting to /staff');
+                logger.debug('🔀 [ProtectedRoute] Redirecting to /staff');
                 router.push('/staff');
             } else {
-                console.log('🔀 [ProtectedRoute] Redirecting to /');
+                logger.debug('🔀 [ProtectedRoute] Redirecting to /');
                 router.push('/');
             }
             return;
@@ -136,10 +137,10 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
         (!allowedRoles || (user?.role ? allowedRoles.includes(user.role) : false));
 
     if (!isAuthorized) {
-        console.log('⌛ [ProtectedRoute] Showing loading page');
+        logger.debug('⌛ [ProtectedRoute] Showing loading page');
         return <LoadingPage />;
     }
 
-    console.log('📄 [ProtectedRoute] Rendering children');
+    logger.debug('📄 [ProtectedRoute] Rendering children');
     return <>{children}</>;
 }
