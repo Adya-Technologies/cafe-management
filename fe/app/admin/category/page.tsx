@@ -128,11 +128,11 @@ export default function CategoriesPage() {
     };
 
     const handleDelete = async () => {
+        setDeleteConfirm(null);
         if (!deleteConfirm) return;
         try {
             await categoryService.deleteCategory(deleteConfirm.id);
             setCategories((prev) => prev.filter((cat) => cat.id !== deleteConfirm.id));
-            setDeleteConfirm(null);
             setToast({
                 message: 'Category deleted successfully',
                 type: 'success',

@@ -81,6 +81,9 @@ body {
 .text-white { color: var(--text-primary) !important; }
 .text-gray-300, .text-gray-400, .text-gray-500, .text-gray-600 { color: var(--text-muted) !important; }
 
+/* Customer pages are light, unlike the default theme */
+.on-light { --text-muted: #5b6472; }
+
 /* Background Patterns */
 body::before {
   content: '';

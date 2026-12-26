@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { body, param, validationResult } from 'express-validator';
 import { VoiceService } from './voice.service';
 import { VoiceRequest } from './voice.types';
+import { safeErrorMessage } from '../../utils/errors';
 
 // Simple in-memory limiter: protects the Claude subscription from being spammed.
 const WINDOW_MS = 60_000;
@@ -82,7 +83,7 @@ export class VoiceController {
             const result = await VoiceService.assist(request);
             return res.json(result);
         } catch (error) {
-            const message = error instanceof Error ? error.message : 'Voice assistant failed';
+            const message = safeErrorMessage(error, 'Voice assistant failed');
             const status = message === 'Branch not found' ? 404 : 500;
             console.error('[voice] assist failed:', error);
             return res.status(status).json({ error: message });

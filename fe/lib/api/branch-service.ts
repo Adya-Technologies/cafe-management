@@ -12,6 +12,7 @@ const buildBranchFormData = (data: Partial<CreateBranchData>) => {
     if (payload.tokenRangeStart !== undefined) formData.append('tokenRangeStart', String(payload.tokenRangeStart));
     if (payload.tokenRangeEnd !== undefined) formData.append('tokenRangeEnd', String(payload.tokenRangeEnd));
     if (payload.maxTokenNumber !== undefined) formData.append('maxTokenNumber', String(payload.maxTokenNumber));
+    if (data.paymentQr) formData.append('paymentQr', data.paymentQr);
     if (data.imageFile) formData.append('image', data.imageFile);
 
     return formData;

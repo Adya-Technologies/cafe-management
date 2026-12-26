@@ -12,7 +12,7 @@ import {
     OrderNotification,
 } from '../types';
 
-const normalizeOrder = (order: Order): Order => {
+export const normalizeOrder = (order: Order): Order => {
     const rawItems = ((order as unknown as { items?: OrderItem[]; orderItems?: OrderItem[] }).items ??
         (order as unknown as { items?: OrderItem[]; orderItems?: OrderItem[] }).orderItems ??
         []) as Array<Partial<OrderItem> & { price?: number | string }>;
@@ -51,21 +51,8 @@ const normalizeOrder = (order: Order): Order => {
 const normalizeOrders = (orders: Order[]): Order[] => orders.map(normalizeOrder);
 
 const normalizePaymentMethod = (paymentMethod?: PaymentMethod | string): PaymentMethod | undefined => {
-    switch (paymentMethod) {
-        case 'CASH':
-        case PaymentMethod.CASH_PAYMENT:
-            return PaymentMethod.CASH_PAYMENT;
-        case PaymentMethod.CREDIT_CARD:
-            return PaymentMethod.CREDIT_CARD;
-        case PaymentMethod.DEBIT_CARD:
-            return PaymentMethod.DEBIT_CARD;
-        case PaymentMethod.FONEPAY:
-            return PaymentMethod.FONEPAY;
-        case PaymentMethod.UPI:
-            return PaymentMethod.UPI;
-        default:
-            return undefined;
-    }
+    if (paymentMethod === 'CASH') return PaymentMethod.CASH_PAYMENT;
+    return Object.values(PaymentMethod).find((method) => method === paymentMethod);
 };
 
 // Public client avoids auth headers/redirects for customer flows (menu/checkout/token)
@@ -100,6 +87,7 @@ export const orderService = {
         if (filters?.search) params.append('search', filters.search);
         if (filters?.startDate) params.append('startDate', filters.startDate);
         if (filters?.endDate) params.append('endDate', filters.endDate);
+        if (filters?.paid !== undefined) params.append('paid', String(filters.paid));
 
         const response = await apiClient.get<Order[]>(`/orders?${params.toString()}`);
         return normalizeOrders(response.data);
@@ -159,22 +147,20 @@ export const orderService = {
         return response.data;
     },
 
-    async getSharedItemNotifications(since?: string): Promise<SharedItemNotification[]> {
-        const params = new URLSearchParams();
+    async getSharedItemNotifications(branchId: string, since?: string): Promise<SharedItemNotification[]> {
+        const params = new URLSearchParams({ branchId });
         if (since) params.append('since', since);
-        const suffix = params.toString();
         const response = await apiClient.get<SharedItemNotification[]>(
-            `/staff/notifications/shared-items${suffix ? `?${suffix}` : ''}`
+            `/staff/notifications/shared-items?${params}`
         );
         return response.data;
     },
 
-    async getOrderNotifications(since?: string): Promise<OrderNotification[]> {
-        const params = new URLSearchParams();
+    async getOrderNotifications(branchId: string, since?: string): Promise<OrderNotification[]> {
+        const params = new URLSearchParams({ branchId });
         if (since) params.append('since', since);
-        const suffix = params.toString();
         const response = await apiClient.get<OrderNotification[]>(
-            `/staff/notifications/orders${suffix ? `?${suffix}` : ''}`
+            `/staff/notifications/orders?${params}`
         );
         return response.data;
     },

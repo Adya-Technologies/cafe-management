@@ -52,6 +52,12 @@ export class AuthController {
             .isLength({ min: 6 })
             .withMessage('Password must be at least 6 characters'),
         body('name').notEmpty().withMessage('Name is required'),
+        body('cafeName')
+            .optional()
+            .isString()
+            .trim()
+            .isLength({ min: 2, max: 80 })
+            .withMessage('Cafe name must be 2 to 80 characters'),
     ];
 
     static async login(req: Request, res: Response) {
@@ -78,11 +84,12 @@ export class AuthController {
                 return res.status(400).json({ errors: errors.array() });
             }
 
-            const { email, password, name } = req.body;
+            const { email, password, name, cafeName } = req.body;
             const result = await AuthService.register({
                 email,
                 password,
                 name,
+                cafeName,
             });
 
             res.status(201).json(result);

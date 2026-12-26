@@ -18,7 +18,7 @@ import { formatBranchLabel } from '@/lib/utils/format';
 const menuItemSchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters'),
     description: z.string().optional(),
-    price: z.number().positive('Price must be greater than 0'),
+    price: z.number({ error: 'Enter a price' }).positive('Price must be greater than 0'),
     category: z.string().min(1, 'Category is required'),
     branchId: z.string().min(1, 'Branch is required'),
     available: z.boolean(),
@@ -121,7 +121,7 @@ export default function MenuItemForm({
         defaultValues: {
             name: initialData?.name || '',
             description: initialData?.description || '',
-            price: initialData?.price || 0,
+            price: initialData?.price,
             category: initialData?.category || '',
             branchId: initialBranchId,
             available: initialData?.available ?? true,

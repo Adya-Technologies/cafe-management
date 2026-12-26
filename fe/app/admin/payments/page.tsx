@@ -1,13 +1,18 @@
 'use client';
 
+import { orderNumber } from '@/lib/utils/order-number';
+import Link from 'next/link';
 import { useState } from 'react';
 import LoadState from '@/components/operations/LoadState';
 import { toDateInput } from '@/components/operations/ResourcePage';
-import { DataTable, PageHeader, StatCards } from '@/components/operations/ui';
+import { DataTable, PageHeader, RowButton, StatCards } from '@/components/operations/ui';
+import { errorMessage } from '@/lib/api/operations-service';
 import { orderService } from '@/lib/api/order-service';
+import { paymentService } from '@/lib/api/payment-service';
 import { useLoad } from '@/lib/hooks/use-load';
 import { useAuthStore } from '@/lib/store/auth-store';
-import { Order, OrderStatus } from '@/lib/types';
+import { toast } from '@/lib/store/toast-store';
+import { Order } from '@/lib/types';
 import { formatRs } from '@/lib/utils/currency';
 import { formatDate } from '@/lib/utils/format';
 import { paymentLabel, paymentOptions } from '@/lib/utils/payment-methods';
@@ -19,22 +24,36 @@ export default function PaymentsPage() {
     const branchId = useAuthStore((state) => state.selectedBranchId);
     const [days, setDays] = useState(7);
     const [method, setMethod] = useState('');
+    const [undoing, setUndoing] = useState<string | null>(null);
     const { data, failed, reload } = useLoad(() => {
         const start = new Date();
         start.setDate(start.getDate() - (days - 1));
         return orderService.getOrders({
-            status: OrderStatus.COMPLETED,
+            paid: true,
             branchId: branchId ?? undefined,
             startDate: new Date(`${toDateInput(start)}T00:00`).toISOString(),
         });
     }, [branchId, days]);
+
+    const undo = async (order: Order) => {
+        setUndoing(order.id);
+        try {
+            await paymentService.undo(order.id);
+            toast.success(`Order #${orderNumber(order)} is back in Collect payment`);
+        } catch (error) {
+            toast.error(errorMessage(error, 'Could not undo this payment'));
+        }
+        await reload();
+        setUndoing(null);
+    };
 
     const cash = data?.filter((row) => paymentLabel(row.paymentMethod) === 'Cash') ?? [];
     const rows = data?.filter((row) => !method || row.paymentMethod === method) ?? [];
 
     return (
         <div>
-            <PageHeader title="Payments" description="Money taken on completed orders.">
+            <PageHeader title="Payments" description="Money staff confirmed as received.">
+                <Link href="/staff/payments" className="text-sm font-medium text-brand-600">Orders not paid yet</Link>
                 <select value={days} onChange={(event) => setDays(Number(event.target.value))} aria-label="Period" className="h-10 rounded-lg border px-3 text-sm">
                     {RANGES.map((range) => <option key={range.days} value={range.days}>{range.label}</option>)}
                 </select>
@@ -58,13 +77,14 @@ export default function PaymentsPage() {
                             rows={rows}
                             empty="No payments in this period."
                             columns={[
-                                { label: 'Order', render: (row) => `#${row.tokenNumber ?? row.id.slice(-6).toUpperCase()}` },
+                                { label: 'Order', render: (row) => `#${orderNumber(row)}` },
                                 { label: 'Customer', render: (row) => row.customerName || 'Guest' },
-                                { label: 'Date', render: (row) => formatDate(row.createdAt, 'd MMM yyyy, h:mm a') },
+                                { label: 'Received', render: (row) => formatDate(row.paidAt ?? row.createdAt, 'd MMM yyyy, h:mm a') },
                                 { label: 'Method', render: (row) => paymentLabel(row.paymentMethod) },
                                 { label: 'Discount', numeric: true, render: (row) => (row.discountAmount ? formatRs(row.discountAmount) : '-') },
                                 { label: 'Amount', numeric: true, render: (row) => formatRs(row.totalAmount) },
                             ]}
+                            actions={(row) => <RowButton danger disabled={undoing !== null} onClick={() => void undo(row)}>Undo</RowButton>}
                         />
                     </section>
                 </>

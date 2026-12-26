@@ -1,10 +1,16 @@
 'use client';
 
+import { orderNumber } from '@/lib/utils/order-number';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { orderService } from '@/lib/api/order-service';
 import { OrderNotification, SharedItemNotification } from '@/lib/types';
 import { useAuthStore } from '@/lib/store/auth-store';
+import { operationsService } from '@/lib/api/operations-service';
+import { useLoad } from '@/lib/hooks/use-load';
+import { UserRole } from '@/lib/types';
+import Link from 'next/link';
+import { formatQuantity } from '@/lib/utils/units';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import Toast from '@/components/ui/Toast';
@@ -61,6 +67,13 @@ const mergeOrderNotifications = (
 export default function StaffNotificationsPage() {
     const { user, selectedBranchId } = useAuthStore();
     const currentBranchId = selectedBranchId || '';
+    const canSeeStock = Boolean(user) && user?.role !== UserRole.EMPLOYEE;
+    const lowStock = useLoad(
+        async () => (canSeeStock && currentBranchId ? operationsService.lowStock(currentBranchId) : []),
+        [canSeeStock, currentBranchId],
+        10000
+    );
+    const reloadLowStock = lowStock.reload;
 
     const [notifications, setNotifications] = useState<SharedItemNotification[]>([]);
     const [orderNotifications, setOrderNotifications] = useState<OrderNotification[]>([]);
@@ -135,8 +148,8 @@ export default function StaffNotificationsPage() {
                 }
 
                 const [incoming, incomingOrders] = await Promise.all([
-                    orderService.getSharedItemNotifications(sharedNotifySince ?? undefined),
-                    orderService.getOrderNotifications(orderNotifySince ?? undefined),
+                    orderService.getSharedItemNotifications(currentBranchId, sharedNotifySince ?? undefined),
+                    orderService.getOrderNotifications(currentBranchId, orderNotifySince ?? undefined),
                 ]);
                 if (incoming.length === 0) {
                     if (!sharedNotifySince && typeof window !== 'undefined') {
@@ -226,7 +239,8 @@ export default function StaffNotificationsPage() {
 
     const handleRefresh = useCallback(() => {
         void fetchNotifications(false);
-    }, [fetchNotifications]);
+        void reloadLowStock();
+    }, [fetchNotifications, reloadLowStock]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -283,7 +297,7 @@ export default function StaffNotificationsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-col gap-1">
                     <h1 className="text-3xl font-bold text-black">Notifications</h1>
-                    <p className="text-sm text-[#5b6472]">Order updates and shared item activity across branches.</p>
+                    <p className="text-sm text-[#5b6472]">Low stock, order updates and shared item activity across branches.</p>
                 </div>
                 <Button
                     type="button"
@@ -297,6 +311,33 @@ export default function StaffNotificationsPage() {
                     Refresh
                 </Button>
             </div>
+
+            {canSeeStock && (
+                <Card variant="glass" className="shadow-xl border border-gray-800/60">
+                    <CardHeader className="flex flex-row items-center justify-between gap-4">
+                        <CardTitle>Low Stock</CardTitle>
+                        <Link href="/admin/inventory" className="text-sm font-medium text-brand-600 hover:underline">Open inventory</Link>
+                    </CardHeader>
+                    <CardContent>
+                        {!lowStock.data ? (
+                            lowStock.failed ? <p className="text-sm text-[#5b6472]">Low stock could not be loaded.</p> : <Spinner />
+                        ) : lowStock.data.length === 0 ? (
+                            <p className="text-sm text-[#5b6472]">Nothing is low. Items appear here when they reach their &quot;Reorder at&quot; level.</p>
+                        ) : (
+                            <ul className="space-y-3">
+                                {lowStock.data.map((item) => (
+                                    <li key={item.id} className="rounded-xl border border-[#e5e8ec] bg-[#ffffff] p-4">
+                                        <p className="text-sm font-semibold text-[#111727]">{item.name}</p>
+                                        <p className="mt-1 text-xs text-[#9b1c2c]">
+                                            {Number(item.quantity) > 0 ? `${formatQuantity(item.quantity)} ${item.unit} left` : 'Out of stock'}, reorder at {Number(item.reorderLevel)} {item.unit}
+                                        </p>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </CardContent>
+                </Card>
+            )}
 
             <Card variant="glass" className="shadow-xl border border-gray-800/60">
                 <CardHeader className="flex flex-row items-center justify-between gap-4">
@@ -319,7 +360,7 @@ export default function StaffNotificationsPage() {
                                 const timeLabel = isNaN(createdAt.getTime()) ? '-' : format(createdAt, 'PP p');
                                 const tokenLabel = notification.tokenNumber
                                     ? `#${notification.tokenNumber}`
-                                    : `#${notification.orderId.slice(0, 6).toUpperCase()}`;
+                                    : `#${orderNumber({ id: notification.orderId })}`;
                                 const itemsLabel = notification.itemNames.length
                                     ? notification.itemNames.join(', ')
                                     : 'Order items';

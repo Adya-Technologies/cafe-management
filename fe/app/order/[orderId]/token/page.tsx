@@ -1,6 +1,7 @@
 
 'use client';
 
+import { menuLink } from '@/lib/utils/menu-link';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -205,7 +206,7 @@ export default function TokenPage() {
                             Track Order Status
                         </Button>
                     </Link>
-                    <Link href={`/menu/${order.branchId}`}>
+                    <Link href={menuLink(order)}>
                         <button className="w-full text-center py-2 text-gray-500 hover:text-brand-600 font-medium transition-colors">
                             Back to Menu
                         </button>

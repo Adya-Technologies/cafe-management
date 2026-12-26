@@ -36,9 +36,16 @@ const branchQuery = (req: AuthRequest) =>
 const param = (req: AuthRequest, key: string) => String(req.params[key]);
 
 router.get('/customers', handle((scope, req) => OperationsService.customers(scope, branchQuery(req))));
+router.get('/low-stock', handle((scope, req) => OperationsService.lowStock(scope, branchQuery(req))));
 router.put(
     '/purchases/:id/status',
     handle((scope, req) => OperationsService.setPurchaseStatus(scope, param(req, 'id'), req.body?.status))
+);
+
+router.post('/units/suggest', handle((_scope, req) => OperationsService.suggestUnits(req.body || {})));
+router.post(
+    '/starter/:kind',
+    handle((scope, req) => OperationsService.addStarterData(scope, param(req, 'kind'), req.body?.branchId), 201)
 );
 
 router.get('/:resource', handle((scope, req) => OperationsService.list(param(req, 'resource'), scope, branchQuery(req))));

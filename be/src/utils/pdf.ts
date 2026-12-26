@@ -2,8 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import PDFDocument from 'pdfkit';
 import { Order, OrderItem, MenuItem, Branch } from '@prisma/client';
+import { orderQrText, qrPng } from './nepal-qr';
 
 export type OrderWithItems = Order & {
+    table?: { label: string } | null;
+    branch?: Branch | null;
     orderItems: (OrderItem & {
         menuItem: MenuItem & { branch?: Branch | null };
     })[];
@@ -36,6 +39,8 @@ const LINE_HEIGHT_13 = 16;
 const LINE_HEIGHT_18 = 22;
 const MIN_PAGE_HEIGHT = 140;
 const SAFETY_BUFFER = 28;
+const BILL_QR_SIZE = 130;
+const BILL_PAYMENT_HEIGHT = BILL_QR_SIZE + 40;
 const BOLD_FONT_PATH = path.resolve(__dirname, '../../fonts/Roboto-Bold.ttf');
 
 const formatPercentage = (value: number) => {
@@ -90,15 +95,19 @@ const drawRightAlignedSingleLineText = (
     doc.text(text, x, y, { lineBreak: false });
 };
 
+// Where the order goes, in large print for the kitchen and the waiter.
+const receiptHeadings = (order: OrderWithItems) => [
+    ...(order.tokenNumber ? [`Token #${order.tokenNumber}`] : []),
+    ...(order.orderType === 'TAKEAWAY' ? ['Takeaway'] : order.table ? [`Table ${order.table.label}`] : []),
+];
+
 const estimateReceiptHeight = (order: OrderWithItems, titleSize = 13) => {
     let height = 0;
 
     height += titleSize >= 18 ? LINE_HEIGHT_18 : titleSize >= 13 ? LINE_HEIGHT_13 : LINE_HEIGHT_9;
     height += 8; // spacing after title
 
-    if (order.tokenNumber) {
-        height += LINE_HEIGHT_18 + 8;
-    }
+    height += receiptHeadings(order).length * (LINE_HEIGHT_18 * 2);
 
     let infoLines = 2; // Order ID + Date
     if (order.customerName) infoLines += 1;
@@ -136,13 +145,13 @@ const renderReceiptSection = (
     doc.fontSize(titleSize).text(title, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH, align: 'center' });
     doc.moveDown();
 
-    if (order.tokenNumber) {
-        doc.fontSize(18).text(`Token #${order.tokenNumber}`, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH, align: 'center' });
+    receiptHeadings(order).forEach((heading) => {
+        doc.fontSize(18).text(heading, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH, align: 'center' });
         doc.moveDown();
-    }
+    });
 
     doc.fontSize(8);
-    doc.text(`Order ID: ${order.id}`, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH });
+    doc.text(`Order: #${order.tokenNumber ?? order.id.slice(-6).toUpperCase()}`, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH });
     doc.text(`Date: ${order.createdAt.toLocaleString()}`, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH });
     if (order.customerName) {
         doc.text(`Customer: ${order.customerName}`, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH });
@@ -248,10 +257,29 @@ export async function generateKOT(order: OrderWithItems): Promise<Buffer> {
     });
 }
 
+/** On the bill: PAID, or a QR that opens the customer's wallet app with the amount filled in. */
+const renderPayment = (doc: PDFKit.PDFDocument, order: OrderWithItems, qr: Buffer | null) => {
+    if (!order.paidAt && !qr) return;
+    const line = { width: CONTENT_WIDTH, align: 'center' } as const;
+    doc.moveDown(1);
+    if (order.paidAt) {
+        doc.fontSize(13).text('PAID', CONTENT_LEFT_X, doc.y, line);
+        return;
+    }
+    doc.fontSize(9).text(`Scan to pay Rs. ${Number(order.totalAmount).toFixed(2)}`, CONTENT_LEFT_X, doc.y, line);
+    const top = doc.y + 2;
+    doc.image(qr!, CONTENT_LEFT_X + (CONTENT_WIDTH - BILL_QR_SIZE) / 2, top, { width: BILL_QR_SIZE });
+    doc.fontSize(8).text('eSewa, Khalti or bank app', CONTENT_LEFT_X, top + BILL_QR_SIZE + 2, line);
+};
+
 export async function generateBill(order: OrderWithItems): Promise<Buffer> {
+    const qrText = orderQrText({ ...order, branch: order.branch ?? null });
+    const qr = qrText ? await qrPng(qrText) : null;
+    const paymentHeight = qr ? BILL_PAYMENT_HEIGHT : order.paidAt ? 40 : 0;
+
     return new Promise((resolve, reject) => {
         const doc = new PDFDocument({
-            size: [RECEIPT_WIDTH_PT, estimateReceiptHeight(order, 13)],
+            size: [RECEIPT_WIDTH_PT, estimateReceiptHeight(order, 13) + paymentHeight],
             margin: PAGE_MARGIN,
         });
         const buffers: Buffer[] = [];
@@ -264,6 +292,7 @@ export async function generateBill(order: OrderWithItems): Promise<Buffer> {
         doc.on('error', reject);
 
         renderReceiptSection(doc, order, 'BILL');
+        renderPayment(doc, order, qr);
 
         doc.end();
     });

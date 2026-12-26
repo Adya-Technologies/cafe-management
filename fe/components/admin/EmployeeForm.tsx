@@ -11,6 +11,7 @@ import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { branchService } from '@/lib/api/branch-service';
 import { formatBranchLabel } from '@/lib/utils/format';
 import { resolveImageUrl } from '@/lib/utils/image';
+import { useAuthStore } from '@/lib/store/auth-store';
 
 const employeeSchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -40,6 +41,7 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
     const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(
         resolveImageUrl(initialData?.imageUrl) ?? null
     );
+    const selectedBranchId = useAuthStore((state) => state.selectedBranchId);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const {
@@ -47,6 +49,8 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
         handleSubmit,
         formState: { errors },
         setError,
+        setValue,
+        getValues,
         reset,
         control,
     } = useForm<EmployeeFormData>({
@@ -94,6 +98,14 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
         loadBranches();
     }, []);
 
+    // The options only exist once branches have loaded, so the choice is set here.
+    useEffect(() => {
+        if (branches.length === 0) return;
+        const usual = branches.some((branch) => branch.id === selectedBranchId) ? selectedBranchId! : branches[0].id;
+        setValue('branchId', getValues('branchId') || (isEdit ? '' : usual));
+        if (!isEdit && !getValues('branchIds')?.length) setValue('branchIds', [usual]);
+    }, [branches, selectedBranchId, isEdit, getValues, setValue]);
+
     const liveName = useWatch({ control, name: 'name' });
     const handleFormSubmit = async (data: EmployeeFormData) => {
         if (!isEdit && !data.password) {
@@ -110,6 +122,15 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
             branchIds: data.role === UserRole.MANAGER ? data.branchIds : (data.branchId ? [data.branchId] : []),
             imageFile: selectedImageFile,
         };
+
+        // Staff without a branch sign in to an empty screen. Admins see every branch.
+        if (data.role !== UserRole.ADMIN && !finalData.branchIds?.length) {
+            setError(data.role === UserRole.MANAGER ? 'branchIds' : 'branchId', {
+                type: 'manual',
+                message: branches.length ? 'Choose the branch this person works in' : 'Add a branch first, then add your staff',
+            });
+            return;
+        }
 
         await onSubmit(finalData);
     };
@@ -224,6 +245,8 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
                     {...register('email')}
                     error={errors.email?.message}
                     placeholder="john@example.com"
+                    readOnly={isEdit}
+                    helperText={isEdit ? 'The sign-in email cannot be changed' : undefined}
                 />
 
                 {!isEdit && (
@@ -271,7 +294,7 @@ export default function EmployeeForm({ initialData, onSubmit, isLoading, isEdit 
                     </div>
                 ) : (
                     <Select
-                        label="Branch (Optional)"
+                        label={selectedRole === UserRole.ADMIN ? 'Branch (Optional)' : 'Branch'}
                         {...register('branchId')}
                         error={errors.branchId?.message}
                         options={[

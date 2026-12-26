@@ -3,6 +3,8 @@ import { AuthRequest } from '../../middleware/auth';
 import { OrderService } from './order.service';
 import { body, validationResult } from 'express-validator';
 import { safeErrorMessage } from '../../utils/errors';
+import { orderQrText, orderRemark, qrDataUrl, readMerchantQr } from '../../utils/nepal-qr';
+import { PAYMENT_METHODS } from '../../utils/payment-methods';
 
 export class OrderController {
     static createOrderValidation = [
@@ -18,8 +20,8 @@ export class OrderController {
             .withMessage('orderType must be DINE_IN or TAKEAWAY'),
         body('paymentMethod')
             .optional()
-            .isIn(['CASH_PAYMENT', 'FONEPAY', 'CREDIT_CARD', 'DEBIT_CARD', 'UPI'])
-            .withMessage('paymentMethod must be CASH_PAYMENT, FONEPAY, CREDIT_CARD, DEBIT_CARD, or UPI'),
+            .isIn(PAYMENT_METHODS)
+            .withMessage(`paymentMethod must be one of ${PAYMENT_METHODS.join(', ')}`),
         body('discountPercentage')
             .optional()
             .isFloat({ min: 0, max: 100 })
@@ -90,6 +92,7 @@ export class OrderController {
                     deviceId,
                     tenantId,
                     completedBy,
+                    paidBy,
                     cancellationRequestedBy,
                     ...publicOrder
                 } = order as Record<string, unknown>;
@@ -101,6 +104,22 @@ export class OrderController {
             res.status(404).json({
                 error: safeErrorMessage(error, 'Order not found'),
             });
+        }
+    }
+
+    /** Public, like order tracking: the QR that pays this order's bill. `qr` is null when there is none. */
+    static async getPaymentQr(req: Request, res: Response) {
+        try {
+            const order = await OrderService.getOrder(req.params.id as string);
+            const text = orderQrText(order);
+            res.json({
+                qr: text && (await qrDataUrl(text)),
+                amount: Number(order.totalAmount),
+                remark: orderRemark(order),
+                merchantName: text ? readMerchantQr(order.branch.paymentQr!).merchantName : null,
+            });
+        } catch (error) {
+            res.status(404).json({ error: safeErrorMessage(error, 'Order not found') });
         }
     }
 
@@ -124,7 +143,7 @@ export class OrderController {
 
     static async listOrders(req: AuthRequest, res: Response) {
         try {
-            const { branchId, status, startDate, endDate } = req.query;
+            const { branchId, status, startDate, endDate, paid } = req.query;
 
             const toStringParam = (value: unknown): string | undefined => {
                 if (Array.isArray(value)) return value[0] ? String(value[0]) : undefined;
@@ -152,6 +171,7 @@ export class OrderController {
                 tenantId: req.user.tenantId,
                 branchId: branchQuery || undefined,
                 status: statusQuery || undefined,
+                paid: paid === 'true' ? true : paid === 'false' ? false : undefined,
                 startDate: startQuery ? new Date(startQuery) : undefined,
                 endDate: endQuery ? new Date(endQuery) : undefined,
             };

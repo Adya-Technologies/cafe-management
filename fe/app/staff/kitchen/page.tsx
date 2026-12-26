@@ -1,5 +1,6 @@
 'use client';
 
+import { orderNumber } from '@/lib/utils/order-number';
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Toast from '@/components/ui/Toast';
@@ -68,7 +69,7 @@ export default function KitchenPage() {
                                         return (
                                             <article key={order.id} className="rounded-lg border border-[#e5e8ec] p-3">
                                                 <div className="flex items-baseline justify-between gap-2">
-                                                    <p className="font-bold">#{order.tokenNumber ?? order.id.slice(-6).toUpperCase()}</p>
+                                                    <p className="font-bold">#{orderNumber(order)}</p>
                                                     <p className={`text-[13px] font-semibold ${minutes >= 20 ? 'text-[#b42336]' : 'text-[#5b6472]'}`}>{minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`}</p>
                                                 </div>
                                                 <p className="text-[13px] text-[#5b6472]">{place(order)}{order.customerName ? `, ${order.customerName}` : ''}</p>

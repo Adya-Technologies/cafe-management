@@ -1,5 +1,6 @@
 'use client';
 
+import { orderNumber } from '@/lib/utils/order-number';
 import { PageHeader } from '@/components/operations/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { format, startOfDay, startOfWeek, subHours } from 'date-fns';
@@ -10,7 +11,8 @@ import Button from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
 import Spinner from '@/components/ui/Spinner';
 import { Card, CardContent } from '@/components/ui/Card';
-import { Branch, Order, OrderStatus, OrderType, PaymentMethod, UserRole } from '@/lib/types';
+import { paymentLabel } from '@/lib/utils/payment-methods';
+import { Branch, Order, OrderStatus, OrderType, UserRole } from '@/lib/types';
 import Toast from '@/components/ui/Toast';
 import OrderDetailModal from '@/components/staff/OrderDetailModal';
 import { useAuthStore } from '@/lib/store/auth-store';
@@ -201,7 +203,7 @@ export default function AdminOrdersPage() {
         try {
             if (typeof navigator !== 'undefined' && navigator.share) {
                 await navigator.share({
-                    title: `Order #${selectedOrder.id.slice(-6)}`,
+                    title: `Order #${orderNumber(selectedOrder)}`,
                     text: summary,
                 });
                 return;
@@ -422,7 +424,7 @@ export default function AdminOrdersPage() {
                                     }}
                                 >
                                     <td className="px-4 py-3 text-sm font-medium text-[#111727]">
-                                        #{order.tokenNumber ? String(order.tokenNumber).padStart(4, '0') : order.id.slice(-4)}
+                                        #{orderNumber(order)}
                                         {order.table && (
                                             <div className="text-xs font-normal text-[#5b6472]">Table {order.table.label}</div>
                                         )}
@@ -439,7 +441,7 @@ export default function AdminOrdersPage() {
                                         ) : 'No items'}
                                     </td>
                                     <td className="px-4 py-3 text-sm font-semibold text-[#111727]">Rs. {order.totalAmount.toFixed(0)}</td>
-                                    <td className="px-4 py-3 text-sm text-[#5b6472]">{paymentMethodLabel(order.paymentMethod)}</td>
+                                    <td className="px-4 py-3 text-sm text-[#5b6472]"><PaymentCell order={order} /></td>
                                     <td className="px-4 py-3">
                                         <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${order.status === OrderStatus.COMPLETED ? 'bg-[#d6f2e1] text-[#14603a]' :
                                             order.status === OrderStatus.CANCELLED ? 'bg-[#fde0e3] text-[#9b1c2c]' :
@@ -510,7 +512,7 @@ export default function AdminOrdersPage() {
                             <tbody>
                                 <tr className="border-t border-[#e5e8ec]">
                                     <td className="px-4 py-3 text-sm font-medium text-[#111727]">
-                                        #{selectedOrder.tokenNumber ? String(selectedOrder.tokenNumber).padStart(4, '0') : selectedOrder.id.slice(-4)}
+                                        #{orderNumber(selectedOrder)}
                                         {selectedOrder.table && (
                                             <div className="text-xs font-normal text-[#5b6472]">Table {selectedOrder.table.label}</div>
                                         )}
@@ -521,7 +523,7 @@ export default function AdminOrdersPage() {
                                     </td>
                                     <td className="px-4 py-3 text-sm text-[#5b6472]">Order Details</td>
                                     <td className="px-4 py-3 text-sm font-semibold text-[#111727]">Rs. {selectedOrder.totalAmount.toFixed(0)}</td>
-                                    <td className="px-4 py-3 text-sm text-[#5b6472]">{paymentMethodLabel(selectedOrder.paymentMethod)}</td>
+                                    <td className="px-4 py-3 text-sm text-[#5b6472]"><PaymentCell order={selectedOrder} /></td>
                                     <td className="px-4 py-3">
                                         <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${selectedOrder.status === OrderStatus.COMPLETED ? 'bg-[#d6f2e1] text-[#14603a]' :
                                             selectedOrder.status === OrderStatus.CANCELLED ? 'bg-[#fde0e3] text-[#9b1c2c]' :
@@ -651,7 +653,7 @@ function OrderCard({ order, selected, onSelect }: { order: Order; selected: bool
             <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                     <div>
-                        <p className="text-xs font-semibold text-[#ffffff]">Order ID #{order.id.slice(-6)}</p>
+                        <p className="text-xs font-semibold text-[#ffffff]">Order #{orderNumber(order)}</p>
                         <p className="mt-1 text-[11px] text-[#ffffff]">
                             {format(new Date(order.createdAt), 'hh:mm a')} | {format(new Date(order.createdAt), 'dd MMM yyyy')}
                         </p>
@@ -724,21 +726,11 @@ function statusLabel(status: OrderStatus) {
     }
 }
 
-function paymentMethodLabel(paymentMethod?: PaymentMethod | string) {
-    switch (paymentMethod) {
-        case PaymentMethod.FONEPAY:
-            return 'Fonepay';
-        case PaymentMethod.CREDIT_CARD:
-            return 'Credit Card';
-        case PaymentMethod.DEBIT_CARD:
-            return 'Debit Card';
-        case PaymentMethod.UPI:
-            return 'UPI';
-        case 'CASH':
-        case PaymentMethod.CASH_PAYMENT:
-        default:
-            return 'Cash Payment';
-    }
+function PaymentCell({ order }: { order: Order }) {
+    if (order.status === OrderStatus.CANCELLED) return <>-</>;
+    return order.paidAt
+        ? <><span className="font-semibold text-[#14603a]">Paid</span><div className="text-xs">{paymentLabel(order.paymentMethod)}</div></>
+        : <span className="font-semibold text-[#8a5300]">Not paid</span>;
 }
 
 function formatCurrency(value: number) {

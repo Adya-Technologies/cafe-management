@@ -41,7 +41,7 @@ router.get('/branches/:id', requireRole('ADMIN', 'MANAGER', 'SUPER_ADMIN'), Admi
 // Table Management
 router.get(
     '/branches/:branchId/tables',
-    requireRole('ADMIN', 'MANAGER', 'SUPER_ADMIN'),
+    requireRole('ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPER_ADMIN'),
     AdminController.listTables
 );
 
@@ -55,6 +55,9 @@ router.post(
 );
 router.put('/branches/:id', uploadBranchImage.single('image'), AdminController.updateBranch);
 router.delete('/branches/:id', AdminController.deleteBranch);
+// Owner only: whoever sets this QR decides where the cafe's money goes.
+router.post('/payment-qr/check', AdminController.checkPaymentQr);
+router.put('/branches/:id/payment-qr', AdminController.setPaymentQr);
 
 router.post(
     '/branches/:branchId/tables',

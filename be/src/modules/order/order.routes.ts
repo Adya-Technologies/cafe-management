@@ -11,6 +11,7 @@ router.post('/', OrderController.createOrderValidation, OrderController.createOr
 // Public routes to get orders (for customer)
 router.get('/device/:deviceId', OrderController.listOrdersByDevice);
 router.get('/:id', OrderController.getOrder);
+router.get('/:id/payment-qr', OrderController.getPaymentQr);
 
 // Protected routes for staff
 router.get(

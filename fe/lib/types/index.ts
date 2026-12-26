@@ -9,6 +9,7 @@ export enum UserRole {
 export interface User {
     id: string;
     name: string;
+    cafeName?: string;
     email: string;
     imageUrl?: string;
     role: UserRole;
@@ -44,6 +45,7 @@ export interface RegisterData {
 // Public self-service sign-up: never carries a role/tenant/branch (the server
 // always makes the signer the ADMIN owner of a brand-new tenant).
 export interface SignupData {
+    cafeName: string;
     name: string;
     email: string;
     password: string;
@@ -57,6 +59,7 @@ export interface Branch {
     imageUrl?: string;
     avatar?: string;
     qrCode?: string;
+    paymentQr?: string | null;
     hasTokenSystem?: boolean;
     maxTokenNumber?: number;
     currentToken?: number;
@@ -84,6 +87,8 @@ export interface CreateBranchData {
     tokenRangeStart?: number;
     tokenRangeEnd?: number;
     maxTokenNumber?: number;
+    /** Text inside the cafe's merchant payment QR. */
+    paymentQr?: string | null;
     imageFile?: File | null;
 }
 
@@ -167,6 +172,8 @@ export enum PaymentMethod {
     DEBIT_CARD = 'DEBIT_CARD',
     FONEPAY = 'FONEPAY',
     UPI = 'UPI',
+    ESEWA = 'ESEWA',
+    KHALTI = 'KHALTI',
 }
 
 export interface OrderItem {
@@ -189,6 +196,8 @@ export interface Order {
     table?: RestaurantTable;
     orderType?: OrderType;
     paymentMethod?: PaymentMethod;
+    /** When staff confirmed the money. An order can be served but not paid. */
+    paidAt?: string | null;
     customerName?: string;
     customerPhone?: string;
     subtotalAmount: number;
@@ -263,6 +272,8 @@ export interface MenuFilters {
 }
 
 export interface OrderFilters {
+    /** true: paid, and the dates mean when. false: still to pay. */
+    paid?: boolean;
     status?: OrderStatus;
     branchId?: string;
     search?: string;

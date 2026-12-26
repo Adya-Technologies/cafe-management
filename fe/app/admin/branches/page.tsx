@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { branchService } from '@/lib/api/branch-service';
+import { useAuthStore } from '@/lib/store/auth-store';
 import { Branch } from '@/lib/types';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
@@ -12,6 +13,7 @@ import Modal from '@/components/ui/Modal';
 import Toast from '@/components/ui/Toast';
 
 export default function BranchesPage() {
+    const refreshUser = useAuthStore((state) => state.refreshUser);
     const [branches, setBranches] = useState<Branch[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
@@ -43,15 +45,16 @@ export default function BranchesPage() {
     };
 
     const handleDelete = async (id: string) => {
+        setDeleteConfirm(null);
         try {
             await branchService.deleteBranch(id);
             setBranches(branches.filter((branch) => branch.id !== id));
-            setDeleteConfirm(null);
             setToast({
                 message: 'Branch deleted successfully',
                 type: 'success',
                 isVisible: true,
             });
+            void refreshUser();
         } catch (error: unknown) {
             const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
             setToast({

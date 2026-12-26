@@ -1,10 +1,13 @@
 'use client';
 
+import { orderNumber } from '@/lib/utils/order-number';
+import { menuLink } from '@/lib/utils/menu-link';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { orderService } from '@/lib/api/order-service';
 import { Order, OrderStatus, OrderType } from '@/lib/types';
+import CustomerPayment from '@/components/payments/CustomerPayment';
 import Button from '@/components/ui/Button';
 import Spinner from '@/components/ui/Spinner';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -57,7 +60,7 @@ export default function OrderTrackingPage() {
         OrderStatus.COMPLETED
     ];
     const currentStepIndex = steps.indexOf(order.status);
-    const displayToken = order.tokenNumber ?? order.id.slice(0, 8);
+    const displayToken = orderNumber(order);
     const isTakeaway = order.orderType === OrderType.TAKEAWAY;
     const hasToken = order.tokenNumber != null;
     const tableLabel = order.table?.label?.trim();
@@ -70,7 +73,7 @@ export default function OrderTrackingPage() {
                 <div className="text-center">
                     <h1 className="text-3xl font-bold text-gray-900 mb-2">Order Status</h1>
                     <p className="text-gray-600 font-medium">
-                        {order.orderType === OrderType.TAKEAWAY ? 'Takeaway order' : 'Tracking Order'} #{order.tokenNumber || order.id.slice(0, 8)}
+                        {order.orderType === OrderType.TAKEAWAY ? 'Takeaway order' : 'Tracking Order'} #{orderNumber(order)}
                     </p>
                 </div>
 
@@ -145,8 +148,10 @@ export default function OrderTrackingPage() {
                     </div>
                 </div>
 
+                <CustomerPayment order={order} />
+
                 <div className="text-center">
-                    <Link href={`/menu/${order.branchId}`}>
+                    <Link href={menuLink(order)}>
                         <Button className="bg-brand-600 hover:bg-brand-700 shadow-md">Place Another Order</Button>
                     </Link>
                 </div>

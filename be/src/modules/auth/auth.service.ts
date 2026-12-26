@@ -49,21 +49,8 @@ export class AuthService {
         const tokens = await this.generateTokens(user);
         await this.updateRefreshToken(user.id, tokens.refreshToken);
 
-        return {
-            ...tokens,
-            user: {
-                id: user.id,
-                email: user.email,
-                name: user.name,
-                imageUrl: user.imageUrl,
-                role: user.role,
-                branchIds: user.branches.map((b: any) => b.id),
-                branches: user.branches,
-                tenantId: user.tenantId,
-                createdAt: user.createdAt,
-                updatedAt: user.updatedAt,
-            },
-        };
+        // The email decides the cafe and its branches, so nobody picks them when signing in.
+        return { ...tokens, user: await this.getMe(user.id) };
     }
 
     /**
@@ -79,6 +66,7 @@ export class AuthService {
         email: string;
         password: string;
         name: string;
+        cafeName?: string;
     }) {
         const normalizedEmail = data.email.trim().toLowerCase();
         const existingUser = await prisma.user.findUnique({
@@ -109,7 +97,7 @@ export class AuthService {
             normalizedEmail.split('@')[0]?.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'tenant';
         const tenant = await prisma.tenant.create({
             data: {
-                name: `${data.name}'s Cafe`,
+                name: data.cafeName?.trim() || `${data.name}'s Cafe`,
                 slug: `${slugBase}-${Math.random().toString(36).slice(2, 6)}`,
                 planId: starterPlan.id,
             },
@@ -152,21 +140,8 @@ export class AuthService {
         const tokens = await this.generateTokens(user);
         await this.updateRefreshToken(user.id, tokens.refreshToken);
 
-        return {
-            ...tokens,
-            user: {
-                id: user.id,
-                email: user.email,
-                name: user.name,
-                imageUrl: user.imageUrl,
-                role: user.role,
-                branchIds: user.branches.map((b: any) => b.id),
-                branches: user.branches,
-                tenantId: user.tenantId,
-                createdAt: user.createdAt,
-                updatedAt: user.updatedAt,
-            },
-        };
+        // The email decides the cafe and its branches, so nobody picks them when signing in.
+        return { ...tokens, user: await this.getMe(user.id) };
     }
 
     static async refreshToken(refreshToken: string) {
@@ -275,6 +250,7 @@ export class AuthService {
             branchIds: branches.map((b: any) => b.id),
             branches: branches,
             tenantId: user.tenantId,
+            cafeName: user.tenant.name,
             createdAt: user.createdAt,
             updatedAt: user.updatedAt,
         };

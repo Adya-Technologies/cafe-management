@@ -26,6 +26,7 @@ const groups: NavGroup[] = [
             { name: 'Dashboard', href: '/admin', icon: 'home', roles: admins },
             { name: 'Dashboard', href: '/staff', icon: 'home', roles: [MANAGER, EMPLOYEE] },
             { name: 'POS / Order Taking', href: '/staff/orders', icon: 'pos', roles: everyone },
+            { name: 'Collect Payment', href: '/staff/payments', icon: 'cash', roles: everyone },
             { name: 'Orders', href: '/admin/orders', icon: 'orders', roles: managers },
             { name: 'Reservations', href: '/admin/reservations', icon: 'calendar', roles: managers },
             { name: 'Tables', href: '/admin/tables', icon: 'table', roles: managers },

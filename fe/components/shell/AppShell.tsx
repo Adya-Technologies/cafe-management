@@ -9,6 +9,7 @@ import BrandMark from '@/components/ui/BrandMark';
 import UserAvatar from '@/components/ui/UserAvatar';
 import { UserRole } from '@/lib/types';
 import { cn } from '@/lib/utils/cn';
+import { useLowStock } from '@/lib/hooks/useLowStock';
 import Icon from './Icon';
 import { isActivePath, isItemActive, navigationFor, NavGroup, NavItem, pageTitle } from './navigation';
 
@@ -25,7 +26,7 @@ const itemClass = (active: boolean) =>
         active ? 'bg-brand-600 text-white' : 'text-[#c3c9d6] hover:bg-white/10'
     );
 
-function NavEntry({ item, pathname, onNavigate }: { item: NavItem; pathname: string; onNavigate: () => void }) {
+function NavEntry({ item, pathname, badge, onNavigate }: { item: NavItem; pathname: string; badge?: number; onNavigate: () => void }) {
     const active = isItemActive(pathname, item);
     const [open, setOpen] = useState(active);
 
@@ -34,6 +35,11 @@ function NavEntry({ item, pathname, onNavigate }: { item: NavItem; pathname: str
             <Link href={item.href} onClick={onNavigate} aria-current={active ? 'page' : undefined} className={itemClass(active)}>
                 <Icon name={item.icon} />
                 {item.name}
+                {Boolean(badge) && (
+                    <span className="ml-auto rounded-full bg-[#b42336] px-2 py-0.5 text-xs font-semibold text-white">
+                        {badge}<span className="sr-only"> low on stock</span>
+                    </span>
+                )}
             </Link>
         );
     }
@@ -70,20 +76,22 @@ function NavEntry({ item, pathname, onNavigate }: { item: NavItem; pathname: str
     );
 }
 
-function Sidebar({ nav, pathname, onNavigate, onLogout, onClose }: {
+function Sidebar({ nav, pathname, lowStockCount, onNavigate, onLogout, onClose }: {
     nav: NavGroup[];
     pathname: string;
+    lowStockCount: number;
     onNavigate: () => void;
     onLogout: () => void;
     onClose?: () => void;
 }) {
     const user = useAuthStore((state) => state.user);
+    const branch = useAuthStore((state) => state.user?.branches?.find((entry) => entry.id === state.selectedBranchId));
 
     return (
         <div className="flex h-full flex-col bg-[#0d1b2b]">
             <div className="flex h-16 flex-none items-center gap-3 border-b border-[#1e3146] px-4 text-white">
                 <BrandMark className="h-6 w-auto flex-none text-brand-500" />
-                <span className="flex-1 text-lg font-bold">Cafe Admin</span>
+                <span className="min-w-0 flex-1 truncate text-lg font-bold" title={user?.cafeName}>{user?.cafeName || 'Cafe Admin'}</span>
                 {onClose && (
                     <button type="button" onClick={onClose} aria-label="Close menu" className="grid h-10 w-10 place-items-center rounded-lg hover:bg-white/10">
                         <Icon name="close" />
@@ -95,7 +103,7 @@ function Sidebar({ nav, pathname, onNavigate, onLogout, onClose }: {
                     <div key={group.title}>
                         <p className="px-3 pb-1.5 pt-4 text-xs font-medium text-[#8791a5]">{group.title}</p>
                         {group.items.map((item) => (
-                            <NavEntry key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />
+                            <NavEntry key={item.href} item={item} pathname={pathname} badge={item.href === '/staff/notifications' ? lowStockCount : undefined} onNavigate={onNavigate} />
                         ))}
                     </div>
                 ))}
@@ -104,7 +112,7 @@ function Sidebar({ nav, pathname, onNavigate, onLogout, onClose }: {
                 <UserAvatar imageUrl={user?.imageUrl} name={user?.name} className="h-9 w-9 flex-none" textClassName="text-sm" sizes="36px" />
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-white">{user?.name}</p>
-                    <p className="truncate text-xs text-[#a5adbd]">{user?.role ? ROLE_LABELS[user.role] : ''}</p>
+                    <p className="truncate text-xs text-[#a5adbd]">{[user?.role && ROLE_LABELS[user.role], branch?.name].filter(Boolean).join(', ')}</p>
                 </div>
                 <button type="button" onClick={onLogout} title="Log out" aria-label="Log out" className="grid h-10 w-10 place-items-center rounded-lg text-[#c3c9d6] hover:bg-white/10">
                     <Icon name="logout" />
@@ -125,6 +133,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     // The order-taking screen fills the page and brings its own header.
     const isPos = pathname === '/staff/orders';
     const canSearchOrders = user?.role !== UserRole.EMPLOYEE;
+    // Stock is managed by admins and managers only.
+    const lowStock = useLowStock(selectedBranchId, Boolean(user) && user?.role !== UserRole.EMPLOYEE);
 
     useEffect(() => {
         if (hasHydrated) void refreshUser();
@@ -159,7 +169,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         window.dispatchEvent(new CustomEvent('orders:search', { detail: search.trim() }));
     };
 
-    const sidebarProps = { nav, pathname, onLogout: handleLogout, onNavigate: () => setMenuOpen(false) };
+    const sidebarProps = { nav, pathname, lowStockCount: lowStock.length, onLogout: handleLogout, onNavigate: () => setMenuOpen(false) };
 
     return (
         <div className="app-shell min-h-screen">

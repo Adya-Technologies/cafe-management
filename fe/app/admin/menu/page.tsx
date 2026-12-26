@@ -2,6 +2,8 @@
 import { logger } from '@/lib/utils/logger';
 
 import { PageHeader } from '@/components/operations/ui';
+import StarterDataButton from '@/components/operations/StarterDataButton';
+import { errorMessage, operationsService } from '@/lib/api/operations-service';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -106,10 +108,20 @@ export default function MenuPage() {
         loadMenuItems();
     }, [loadMenuItems]);
 
+    const handleAddStarterMenu = async () => {
+        try {
+            await operationsService.addStarterData('menu', currentBranchId);
+            setToast({ message: 'The starter menu is in this branch', type: 'success', isVisible: true });
+            await loadMenuItems();
+        } catch (error) {
+            setToast({ message: errorMessage(error, 'Failed to add the starter menu'), type: 'error', isVisible: true });
+        }
+    };
+
     const handleDelete = async (id: string) => {
+        setDeleteConfirm(null);
         try {
             await menuService.deleteMenuItem(id);
-            setDeleteConfirm(null);
             if (menuItems.length === 1 && currentPage > 1) {
                 setCurrentPage((previousPage) => previousPage - 1);
             } else {
@@ -243,6 +255,12 @@ export default function MenuPage() {
             />
 
             <PageHeader title="Menu items" description="Everything customers can order, with prices and availability.">
+                <StarterDataButton
+                    label="Add starter menu"
+                    message="This adds common Nepali cafe dishes and their categories to this branch. Dishes you already have are skipped. Prices are estimates and customers can see and order these dishes straight away, so check the prices afterwards."
+                    disabled={!currentBranchId}
+                    onConfirm={handleAddStarterMenu}
+                />
                 <Link href="/admin/menu/new" className="btn-primary inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold">
                     Add item
                 </Link>

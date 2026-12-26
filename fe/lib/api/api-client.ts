@@ -35,6 +35,12 @@ apiClient.interceptors.request.use(
     }
 );
 
+type ApiErrorData = {
+    error?: string;
+    message?: string;
+    errors?: { msg?: string }[] | Record<string, unknown>;
+};
+
 type FailedRequest = {
     resolve: (token: string | null) => void;
     reject: (reason?: unknown) => void;
@@ -60,7 +66,7 @@ apiClient.interceptors.response.use(
     (response) => {
         return response;
     },
-    async (error: AxiosError<{ error?: string; message?: string; errors?: Record<string, unknown> }>) => {
+    async (error: AxiosError<ApiErrorData>) => {
         const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
         const requestUrl = originalRequest?.url || '';
         const isAuthHandshakeRequest =
@@ -154,18 +160,25 @@ apiClient.interceptors.response.use(
         }
 
         // Transform error for better handling
-        const responseData = (error.response?.data || {}) as {
-            error?: string;
-            message?: string;
-            errors?: Record<string, unknown>;
-        };
-        const apiError = {
-            message: responseData.error || responseData.message || error.message || 'An error occurred',
-            errors: responseData.errors || {},
-            status: error.response?.status,
-        };
+        const responseData = (error.response?.data || {}) as ApiErrorData;
+        // Form checks on the server answer with a list; the first one is enough to act on.
+        const firstFieldError = Array.isArray(responseData.errors) ? responseData.errors[0]?.msg : undefined;
+        const message =
+            responseData.error ||
+            responseData.message ||
+            firstFieldError ||
+            (error.response ? 'Something went wrong. Please try again.' : 'Cannot reach the server. Check your internet connection.');
 
-        return Promise.reject(apiError);
+        return Promise.reject(
+            Object.assign(new Error(message), {
+                errors: responseData.errors || {},
+                status: error.response?.status,
+                response: error.response && {
+                    status: error.response.status,
+                    data: { ...responseData, message },
+                },
+            })
+        );
     }
 );
 

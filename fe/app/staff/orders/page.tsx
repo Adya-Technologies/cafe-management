@@ -1,4 +1,6 @@
 'use client';
+import { tableService } from '@/lib/api/table-service';
+import { orderNumber } from '@/lib/utils/order-number';
 import { logger } from '@/lib/utils/logger';
 import { toast } from '@/lib/store/toast-store';
 
@@ -9,7 +11,10 @@ import { orderService } from '@/lib/api/order-service';
 import { menuService } from '@/lib/api/menu-service';
 import { categoryService } from '@/lib/api/category-service';
 import BranchSelector from '@/components/ui/BranchSelector';
-import { Order, CreateOrderData, OrderType, OrderStatus, Branch, OrderNotification, SharedItemNotification, MenuItem, PaymentMethod } from '@/lib/types';
+import CollectPayment from '@/components/payments/CollectPayment';
+import { errorMessage } from '@/lib/api/operations-service';
+import { paymentOptions } from '@/lib/utils/payment-methods';
+import { Order, RestaurantTable, CreateOrderData, OrderType, OrderStatus, Branch, OrderNotification, SharedItemNotification, MenuItem, PaymentMethod } from '@/lib/types';
 import { format } from 'date-fns';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { resolveImageUrl } from '@/lib/utils/image';
@@ -102,6 +107,8 @@ const mergeMenuItemCollections = (currentItems: MenuItem[], nextItems: MenuItem[
   return Array.from(mergedItems.values());
 };
 
+const NO_TABLE = 'none';
+
 export default function StaffOrdersPage() {
   const router = useRouter();
   const { user, selectedBranchId, setSelectedBranchId, refreshUser } = useAuthStore();
@@ -110,6 +117,7 @@ export default function StaffOrdersPage() {
   const [viewMode, setViewMode] = useState<'menu' | 'live-orders' | 'history'>('menu');
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [collecting, setCollecting] = useState<Order | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [customerInfo, setCustomerInfo] = useState({
     name: '',
@@ -117,6 +125,8 @@ export default function StaffOrdersPage() {
     orderType: 'dine-in' as 'dine-in' | 'takeaway',
     paymentMethod: PaymentMethod.CASH_PAYMENT
   });
+  const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [tableChoice, setTableChoice] = useState('');
   const [discountInput, setDiscountInput] = useState('0');
 
   // Real live orders state - starts empty, only shows confirmed orders
@@ -565,8 +575,15 @@ export default function StaffOrdersPage() {
 
   const handleCheckout = () => {
     if (cartItems.length === 0) return;
+    if (selectedBranchId) {
+      tableService.listTables(selectedBranchId)
+        .then((loaded) => setTables(loaded.filter((table) => table.isActive)))
+        .catch(() => setTables([]));
+    }
     setIsCheckoutOpen(true);
   };
+
+  const asksForTable = tables.length > 0 && customerInfo.orderType === 'dine-in';
 
   const handleConfirmOrder = async () => {
     if (!selectedBranchId) {
@@ -576,6 +593,11 @@ export default function StaffOrdersPage() {
 
     if (cartItems.length === 0) {
       toast.error('Please add items to the cart');
+      return;
+    }
+
+    if (asksForTable && !tableChoice) {
+      toast.error('Choose the table first');
       return;
     }
 
@@ -598,6 +620,7 @@ export default function StaffOrdersPage() {
         customerName: customerInfo.name || undefined,
         customerPhone: customerInfo.phone || undefined,
         orderType: customerInfo.orderType === 'dine-in' ? OrderType.DINE_IN : OrderType.TAKEAWAY,
+        tableId: asksForTable && tableChoice !== NO_TABLE ? tableChoice : undefined,
         paymentMethod: customerInfo.paymentMethod,
         discountPercentage: appliedDiscountPercentage > 0 ? appliedDiscountPercentage : undefined,
         items: summarizedOrderItems
@@ -618,6 +641,7 @@ export default function StaffOrdersPage() {
         orderType: 'dine-in',
         paymentMethod: PaymentMethod.CASH_PAYMENT
       });
+      setTableChoice('');
       setDiscountInput('0');
 
       // Show success message
@@ -701,7 +725,7 @@ export default function StaffOrdersPage() {
       );
     } catch (error) {
       logger.error('Failed to cancel order:', error);
-      toast.error('Failed to cancel order. Please try again.');
+      toast.error(errorMessage(error, 'Failed to cancel order. Please try again.'));
     } finally {
       setUpdatingOrderId(null);
     }
@@ -716,6 +740,7 @@ export default function StaffOrdersPage() {
       );
 
       if (status === OrderStatus.COMPLETED) {
+        if (!updatedOrder.paidAt) setCollecting(updatedOrder);
         try {
           await handlePrintBill(orderId);
         } catch (printError) {
@@ -724,17 +749,18 @@ export default function StaffOrdersPage() {
       }
     } catch (error) {
       logger.error('Failed to update order status:', error);
-      toast.error('Failed to update order status. Please try again.');
+      toast.error(errorMessage(error, 'Failed to update order status. Please try again.'));
     } finally {
       setUpdatingOrderId(null);
     }
   };
 
   const fetchNotifications = async () => {
+    if (!selectedBranchId) return;
     try {
       const [sharedIncoming, orderIncoming] = await Promise.all([
-        orderService.getSharedItemNotifications(),
-        orderService.getOrderNotifications(),
+        orderService.getSharedItemNotifications(selectedBranchId),
+        orderService.getOrderNotifications(selectedBranchId),
       ]);
       const combined: NotificationItem[] = [
         ...sharedIncoming.map((n) => ({
@@ -969,7 +995,7 @@ export default function StaffOrdersPage() {
                               ) : (
                                 <>
                                   <p className="text-sm font-semibold text-gray-900 leading-tight">
-                                    Order {notification.data.tokenNumber ? `#${notification.data.tokenNumber}` : `#${notification.data.orderId.slice(0, 6).toUpperCase()}`}
+                                    Order #{orderNumber({ id: notification.data.orderId, tokenNumber: notification.data.tokenNumber })}
                                   </p>
                                   <p className="text-xs text-gray-800 mt-1">
                                     {notification.data.itemNames.length ? notification.data.itemNames.join(', ') : 'Order items'}
@@ -1134,9 +1160,17 @@ export default function StaffOrdersPage() {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                         </svg>
                       </div>
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">No menu items available</h3>
-                      <p className="text-gray-700">Add menu items to start taking orders</p>
-                      <p className="text-gray-400 text-sm mt-2">Contact your manager to set up the menu</p>
+                      {selectedBranchId ? (
+                        <>
+                          <h3 className="text-lg font-medium text-gray-900 mb-2">No menu items here</h3>
+                          <p className="text-gray-700">{user?.role === 'EMPLOYEE' ? 'Ask your manager to add dishes to the menu.' : 'Add dishes in Menu Management to start taking orders.'}</p>
+                        </>
+                      ) : (
+                        <>
+                          <h3 className="text-lg font-medium text-gray-900 mb-2">No branch yet</h3>
+                          <p className="text-gray-700">{user?.role === 'ADMIN' ? 'Add a branch in Branches to start taking orders.' : 'You are not assigned to a branch. Ask the cafe owner to add you to one.'}</p>
+                        </>
+                      )}
                     </div>
                   ) : (
                     <>
@@ -1396,14 +1430,10 @@ export default function StaffOrdersPage() {
                                 <div>
                                   <div className="flex items-center space-x-2">
                                     <span className="text-sm font-semibold text-gray-800">
-                                      {order.table ? 'Table:' : 'Token no:'}
+                                      {order.table ? 'Table:' : order.tokenNumber ? 'Token:' : 'Order:'}
                                     </span>
                                     <span className="text-sm font-bold text-brand-700 bg-brand-50 px-2 py-1 rounded">
-                                      {order.table
-                                        ? order.table.label
-                                        : order.tokenNumber
-                                          ? String(order.tokenNumber).padStart(3, '0')
-                                          : order.id.slice(-3)}
+                                      {order.table ? order.table.label : orderNumber(order)}
                                     </span>
                                   </div>
                                   <div className="flex items-center space-x-3 mt-1">
@@ -1445,7 +1475,7 @@ export default function StaffOrdersPage() {
                                       order.status === OrderStatus.COMPLETED
                                     }
                                     className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
-                                    aria-label={`Update status for order ${order.tokenNumber ? String(order.tokenNumber).padStart(3, '0') : order.id.slice(-3)}`}
+                                    aria-label={`Update status for order ${orderNumber(order)}`}
                                   >
                                     {statusOptions.map(option => (
                                       <option key={option.value} value={option.value} disabled={option.disabled}>
@@ -1453,6 +1483,13 @@ export default function StaffOrdersPage() {
                                       </option>
                                     ))}
                                   </select>
+                                  {order.paidAt ? (
+                                    <span className="inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800">Paid</span>
+                                  ) : order.status !== OrderStatus.CANCELLED && (
+                                    <button type="button" onClick={() => setCollecting(order)} className="h-8 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700">
+                                      Collect payment
+                                    </button>
+                                  )}
                                   <div className="flex items-center space-x-1">
                                     <button
                                       onClick={() => handlePrintBill(order.id)}
@@ -1633,14 +1670,10 @@ export default function StaffOrdersPage() {
                                 <div>
                                   <div className="flex items-center space-x-2">
                                     <span className="text-sm font-semibold text-gray-800">
-                                      {order.table ? 'Table:' : 'Token no:'}
+                                      {order.table ? 'Table:' : order.tokenNumber ? 'Token:' : 'Order:'}
                                     </span>
                                     <span className="text-sm font-bold text-brand-700 bg-brand-50 px-2 py-1 rounded">
-                                      {order.table
-                                        ? order.table.label
-                                        : order.tokenNumber
-                                          ? String(order.tokenNumber).padStart(3, '0')
-                                          : order.id.slice(-3)}
+                                      {order.table ? order.table.label : orderNumber(order)}
                                     </span>
                                   </div>
                                   <div className="flex items-center space-x-3 mt-1">
@@ -1672,6 +1705,13 @@ export default function StaffOrdersPage() {
                                     }`}>
                                     {order.status.replace('_', ' ')}
                                   </span>
+                                  {order.paidAt ? (
+                                    <span className="inline-block rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800">Paid</span>
+                                  ) : order.status !== OrderStatus.CANCELLED && (
+                                    <button type="button" onClick={() => setCollecting(order)} className="h-8 rounded-lg bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700">
+                                      Collect payment
+                                    </button>
+                                  )}
                                   <span className="text-xs text-gray-700">
                                     {formatTimeAgo(order.updatedAt || order.createdAt)}
                                   </span>
@@ -1995,25 +2035,43 @@ export default function StaffOrdersPage() {
                   </div>
                 </div>
 
+                {asksForTable && (
+                  <div className="mb-4">
+                    <label htmlFor="order-table" className="block text-sm font-medium text-gray-700 mb-1">Table</label>
+                    <select
+                      id="order-table"
+                      value={tableChoice}
+                      onChange={(e) => setTableChoice(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    >
+                      <option value="">Choose a table</option>
+                      {tables.map((table) => (
+                        <option key={table.id} value={table.id}>Table {table.label}</option>
+                      ))}
+                      <option value={NO_TABLE}>No table (counter)</option>
+                    </select>
+                  </div>
+                )}
+
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Name (optional)</label>
                     <input
                       type="text"
                       value={customerInfo.name}
                       onChange={(e) => setCustomerInfo({ ...customerInfo, name: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-                      placeholder="Enter your name"
+                      placeholder="Customer name"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Phone (optional)</label>
                     <input
                       type="tel"
                       value={customerInfo.phone}
                       onChange={(e) => setCustomerInfo({ ...customerInfo, phone: e.target.value })}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-                      placeholder="Enter your phone number"
+                      placeholder="Customer phone"
                     />
                   </div>
                 </div>
@@ -2021,17 +2079,13 @@ export default function StaffOrdersPage() {
 
               {/* Payment Method */}
               <div className="mb-6">
-                <h3 className="font-semibold text-gray-900 mb-3">Payment Method</h3>
+                <h3 className="font-semibold text-gray-900 mb-3">How they will pay (collected later)</h3>
                 <select
                   value={customerInfo.paymentMethod}
                   onChange={(e) => setCustomerInfo({ ...customerInfo, paymentMethod: e.target.value as PaymentMethod })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
-                  <option value={PaymentMethod.CASH_PAYMENT}>Cash Payment</option>
-                  <option value={PaymentMethod.FONEPAY}>Fonepay</option>
-                  <option value={PaymentMethod.CREDIT_CARD}>Credit Card</option>
-                  <option value={PaymentMethod.DEBIT_CARD}>Debit Card</option>
-                  <option value={PaymentMethod.UPI}>UPI</option>
+                  {paymentOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </div>
 
@@ -2056,6 +2110,20 @@ export default function StaffOrdersPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {collecting && (
+          <CollectPayment
+            order={collecting}
+            onClose={() => setCollecting(null)}
+            onPaid={(paidOrder) => {
+              const replace = (orders: Order[]) => orders.map((order) => (order.id === paidOrder.id ? paidOrder : order));
+              setLiveOrders(replace);
+              setHistoryOrders(replace);
+              setCollecting(null);
+              toast.success(`Order #${orderNumber(paidOrder)} is paid`);
+            }}
+          />
         )}
       </div>
     </div>

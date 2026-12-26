@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import GettingStarted from '@/components/admin/GettingStarted';
 import { ItemShare, PopularItems, SalesChart } from '@/components/operations/charts';
 import LoadState from '@/components/operations/LoadState';
 import { toDateInput } from '@/components/operations/ResourcePage';
@@ -73,6 +74,7 @@ export default function AdminDashboardPage() {
     return (
         <div>
             {header}
+            <GettingStarted />
             <StatCards stats={[
                 { label: 'Total sales', value: formatRs(current.totals.totalSales), icon: 'cash', ...change(current.totals.totalSales, previous.totals.totalSales, period) },
                 { label: 'Total orders', value: current.totals.totalOrders, icon: 'orders', ...change(current.totals.totalOrders, previous.totals.totalOrders, period) },

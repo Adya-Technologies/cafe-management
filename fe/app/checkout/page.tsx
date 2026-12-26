@@ -15,7 +15,7 @@ import { OrderType } from '@/lib/types';
 
 export default function CheckoutPage() {
     const router = useRouter();
-    const { items, getTotal, branchId, tableId, clearCart } = useCartStore();
+    const { items, getTotal, branchId, tableId, tableLabel, clearCart } = useCartStore();
     const [isLoading, setIsLoading] = useState(false);
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
@@ -154,13 +154,13 @@ export default function CheckoutPage() {
                                                         : "bg-gray-100 text-gray-900 hover:bg-gray-200"
                                                 )}
                                             >
-                                                {type === OrderType.DINE_IN ? 'Dine-in' : 'Takeaway'}
+                                                {type === OrderType.DINE_IN ? (tableId && tableLabel ? `Dine-in, table ${tableLabel}` : 'Dine-in') : 'Takeaway'}
                                             </button>
                                         ))}
                                     </div>
                                 </div>
                                 <Input
-                                    label={orderType === OrderType.TAKEAWAY ? 'Name *' : 'Name'}
+                                    label={orderType === OrderType.TAKEAWAY ? 'Name *' : 'Name (optional)'}
                                     floatingLabel={false}
                                     value={customerName}
                                     onChange={(e) => {
@@ -176,7 +176,7 @@ export default function CheckoutPage() {
                                     required={orderType === OrderType.TAKEAWAY}
                                 />
                                 <Input
-                                    label={orderType === OrderType.TAKEAWAY ? 'Phone Number *' : 'Phone Number'}
+                                    label={orderType === OrderType.TAKEAWAY ? 'Phone Number *' : 'Phone Number (optional)'}
                                     floatingLabel={false}
                                     value={customerPhone}
                                     onChange={(e) => {

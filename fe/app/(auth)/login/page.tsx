@@ -72,7 +72,7 @@ export default function LoginPage() {
                     <div className="mb-6">
                         <Image src="/logo.png" alt="ST Technology, your end-to-end IT partner" width={599} height={339} priority className="mx-auto mb-7 h-auto w-44" />
                         <h1 className="text-2xl font-bold">Welcome back</h1>
-                        <p className="mt-1 text-sm text-[#5b6472]">Sign in to your account</p>
+                        <p className="mt-1 text-sm text-[#5b6472]">Your email opens your cafe and branch.</p>
                     </div>
 
                     {/* Error message */}
@@ -113,6 +113,9 @@ export default function LoginPage() {
                             Sign in
                         </Button>
                     </form>
+                    <p className="mt-6 border-t border-[#e5e8ec] pt-5 text-center text-sm text-[#5b6472]">
+                        New cafe? <Link href="/register" className="font-semibold text-brand-600">Create an account</Link>
+                    </p>
                 </div>
 
                 {/* Footer */}

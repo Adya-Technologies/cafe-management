@@ -3,6 +3,8 @@ import { AuthRequest } from '../../middleware/auth';
 import { AdminService } from './admin.service';
 import { body, validationResult } from 'express-validator';
 import { getEmployeeUploadDirName, getBranchLogoUploadDirName } from '../../middleware/upload';
+import { safeErrorMessage } from '../../utils/errors';
+import { billQrText, qrDataUrl, readMerchantQr } from '../../utils/nepal-qr';
 
 const toBoolean = (value: unknown): boolean | undefined => {
     if (typeof value === 'boolean') return value;
@@ -92,7 +94,7 @@ export class AdminController {
             res.status(201).json(employee);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to create employee',
+                error: safeErrorMessage(error, 'Failed to create employee'),
             });
         }
     }
@@ -107,12 +109,16 @@ export class AdminController {
             const effectiveBranchId = isManager(req)
                 ? providedBranchId || firstManagerBranchId(req)
                 : providedBranchId;
-            const employees = await AdminService.listEmployees(req.user.tenantId, effectiveBranchId);
+            const employees = await AdminService.listEmployees(
+                req.user.tenantId,
+                effectiveBranchId,
+                !isManager(req)
+            );
 
             res.json(employees);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch employees',
+                error: safeErrorMessage(error, 'Failed to fetch employees'),
             });
         }
     }
@@ -134,7 +140,7 @@ export class AdminController {
             res.json(employee);
         } catch (error) {
             res.status(404).json({
-                error: error instanceof Error ? error.message : 'Employee not found',
+                error: safeErrorMessage(error, 'Employee not found'),
             });
         }
     }
@@ -179,7 +185,7 @@ export class AdminController {
             res.json(employee);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to update employee',
+                error: safeErrorMessage(error, 'Failed to update employee'),
             });
         }
     }
@@ -200,12 +206,15 @@ export class AdminController {
                     return res.status(403).json({ error: 'Managers cannot remove admins' });
                 }
             }
+            if (id === req.user.id) {
+                return res.status(400).json({ error: 'You cannot delete your own account' });
+            }
             const result = await AdminService.deleteEmployee(id as string, req.user.tenantId);
 
             res.json(result);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to delete employee',
+                error: safeErrorMessage(error, 'Failed to delete employee'),
             });
         }
     }
@@ -214,8 +223,10 @@ export class AdminController {
     static createBranchValidation = [
         body('name').notEmpty().withMessage('Branch name is required'),
         body('location').notEmpty().withMessage('Location is required'),
-        body('hasTokenSystem').optional().isBoolean().withMessage('Token system flag must be boolean'),
-        body('tokenSystemEnabled').optional().isBoolean().withMessage('Token system flag must be boolean'),
+        // Branch forms are multipart, so flags arrive as the strings 'true'/'false'.
+        // Omitting both means table service (no tokens).
+        body('hasTokenSystem').optional().isIn(['true', 'false']).withMessage('Token system flag must be boolean'),
+        body('tokenSystemEnabled').optional().isIn(['true', 'false']).withMessage('Token system flag must be boolean'),
         body('maxTokenNumber')
             .optional()
             .isInt({ min: 1 })
@@ -228,17 +239,6 @@ export class AdminController {
             .optional()
             .isInt({ min: 1 })
             .withMessage('Token range start must be a positive integer'),
-        body().custom((_, { req }) => {
-            const hasTokenFlag =
-                typeof req.body?.hasTokenSystem === 'boolean' ||
-                typeof req.body?.tokenSystemEnabled === 'boolean';
-
-            if (!hasTokenFlag) {
-                throw new Error('Token system flag must be boolean');
-            }
-
-            return true;
-        }),
     ];
 
     static async createBranch(req: AuthRequest, res: Response) {
@@ -255,6 +255,7 @@ export class AdminController {
                 maxTokenNumber,
                 tokenSystemEnabled,
                 tokenRangeEnd,
+                paymentQr,
             } = req.body;
             if (!req.user?.tenantId) {
                 return res.status(400).json({ error: 'Tenant context missing' });
@@ -268,6 +269,7 @@ export class AdminController {
             const imageUrl = file ? `/uploads/${getBranchLogoUploadDirName()}/${file.filename}` : undefined;
 
             const branch = await AdminService.createBranch({
+                paymentQr: paymentQr ? readMerchantQr(String(paymentQr)).text : undefined,
                 name,
                 location,
                 hasTokenSystem: resolvedHasTokenSystem ?? false,
@@ -279,7 +281,7 @@ export class AdminController {
             res.status(201).json(branch);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to create branch',
+                error: safeErrorMessage(error, 'Failed to create branch'),
             });
         }
     }
@@ -305,7 +307,7 @@ export class AdminController {
             res.json(branches);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch branches',
+                error: safeErrorMessage(error, 'Failed to fetch branches'),
             });
         }
     }
@@ -327,7 +329,7 @@ export class AdminController {
             res.json(branch);
         } catch (error) {
             res.status(404).json({
-                error: error instanceof Error ? error.message : 'Branch not found',
+                error: safeErrorMessage(error, 'Branch not found'),
             });
         }
     }
@@ -369,7 +371,41 @@ export class AdminController {
             res.json(branch);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to update branch',
+                error: safeErrorMessage(error, 'Failed to update branch'),
+            });
+        }
+    }
+
+    /** Checks a counter QR before a branch exists to save it on, and returns a Rs. 1 test QR. */
+    static async checkPaymentQr(req: AuthRequest, res: Response) {
+        try {
+            const merchant = readMerchantQr(String(req.body.payload ?? ''));
+            res.json({
+                qr: await qrDataUrl(billQrText(merchant.text, 1, 'Test')),
+                amount: 1,
+                remark: 'Test',
+                merchantName: merchant.merchantName,
+            });
+        } catch (error) {
+            res.status(400).json({ error: safeErrorMessage(error, 'Failed to read the payment QR') });
+        }
+    }
+
+    static async setPaymentQr(req: AuthRequest, res: Response) {
+        try {
+            if (!req.user?.tenantId) {
+                return res.status(400).json({ error: 'Tenant context missing' });
+            }
+            const { payload } = req.body;
+            // null removes the QR
+            const merchant = payload === null ? null : readMerchantQr(String(payload ?? ''));
+            await AdminService.updateBranch(req.params.id as string, req.user.tenantId, {
+                paymentQr: merchant?.text ?? null,
+            });
+            res.json({ merchantName: merchant?.merchantName ?? null });
+        } catch (error) {
+            res.status(400).json({
+                error: safeErrorMessage(error, 'Failed to save the payment QR'),
             });
         }
     }
@@ -384,7 +420,7 @@ export class AdminController {
             res.json(result);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to delete branch',
+                error: safeErrorMessage(error, 'Failed to delete branch'),
             });
         }
     }
@@ -416,7 +452,7 @@ export class AdminController {
             res.status(201).json(table);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to create table',
+                error: safeErrorMessage(error, 'Failed to create table'),
             });
         }
     }
@@ -428,12 +464,15 @@ export class AdminController {
             }
 
             const { branchId } = req.params;
+            if (req.user.role === 'EMPLOYEE' && !req.user.branchIds?.includes(branchId as string)) {
+                return res.status(403).json({ error: 'Forbidden: Not your branch' });
+            }
             const tables = await AdminService.listTables(branchId as string, req.user.tenantId);
 
             res.json(tables);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch tables',
+                error: safeErrorMessage(error, 'Failed to fetch tables'),
             });
         }
     }
@@ -455,7 +494,7 @@ export class AdminController {
             res.json(table);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to update table',
+                error: safeErrorMessage(error, 'Failed to update table'),
             });
         }
     }
@@ -472,7 +511,7 @@ export class AdminController {
             res.json(result);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to delete table',
+                error: safeErrorMessage(error, 'Failed to delete table'),
             });
         }
     }
@@ -534,7 +573,7 @@ export class AdminController {
             res.json(report);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to generate report',
+                error: safeErrorMessage(error, 'Failed to generate report'),
             });
         }
     }

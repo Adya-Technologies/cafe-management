@@ -81,10 +81,10 @@ export default function TablesManager({ branchId }: { branchId: string }) {
     };
 
     const handleDelete = async (id: string) => {
+        setDeleteConfirm(null);
         try {
             await tableService.deleteTable(id);
             setTables((prev) => prev.filter((t) => t.id !== id));
-            setDeleteConfirm(null);
             setToast({ message: 'Table deleted', type: 'success', isVisible: true });
         } catch {
             setToast({ message: 'Failed to delete table', type: 'error', isVisible: true });

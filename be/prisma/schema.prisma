@@ -89,6 +89,8 @@ model Branch {
   currentToken   Int             @default(0)
   lastTokenReset DateTime        @default(now())
   qrCode         String?
+  /// Text inside the cafe's own merchant payment QR; each bill's QR is made from it.
+  paymentQr      String?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   isActive       Boolean         @default(true)
@@ -185,6 +187,9 @@ model Order {
   completedBy                String?
   createdAt                  DateTime      @default(now())
   completedAt                DateTime?
+  /// Set when staff confirm the money arrived. Served (COMPLETED) does not mean paid.
+  paidAt                     DateTime?
+  paidBy                     String?
   updatedAt                  DateTime      @updatedAt
   cancellationExpiresAt      DateTime?
   cancellationFinalizedAt    DateTime?
@@ -207,6 +212,7 @@ model Order {
   @@index([tokenNumber])
   @@index([tableId])
   @@index([createdAt])
+  @@index([paidAt])
 }
 
 model OrderItem {
@@ -245,23 +251,25 @@ model Supplier {
 }
 
 model InventoryItem {
-  id           String             @id @default(uuid())
-  name         String
-  category     String?
-  unit         String
-  quantity     Decimal            @default(0) @db.Decimal(12, 3)
-  reorderLevel Decimal            @default(0) @db.Decimal(12, 3)
-  unitCost     Decimal            @default(0) @db.Decimal(10, 2)
-  supplierId   String?
-  supplier     Supplier?          @relation(fields: [supplierId], references: [id])
-  branchId     String
-  tenantId     String
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  branch       Branch             @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  tenant       Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  purchases    Purchase[]
-  ingredients  RecipeIngredient[]
+  id              String             @id @default(uuid())
+  name            String
+  category        String?
+  unit            String
+  quantity        Decimal            @default(0) @db.Decimal(16, 6)
+  reorderLevel    Decimal            @default(0) @db.Decimal(12, 3)
+  unitCost        Decimal            @default(0) @db.Decimal(10, 2)
+  /// Extra kitchen units: [{ from, quantity, to }] meaning "1 from = quantity to".
+  unitConversions Json               @default("[]")
+  supplierId      String?
+  supplier        Supplier?          @relation(fields: [supplierId], references: [id])
+  branchId        String
+  tenantId        String
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  branch          Branch             @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tenant          Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  purchases       Purchase[]
+  ingredients     RecipeIngredient[]
 
   @@index([branchId])
   @@index([tenantId])
@@ -312,6 +320,8 @@ model RecipeIngredient {
   recipeId        String
   inventoryItemId String
   quantity        Decimal       @db.Decimal(12, 3)
+  /// Unit the recipe uses; null means the item's stock unit.
+  unit            String?
   recipe          Recipe        @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: NoAction)
 
@@ -407,6 +417,8 @@ enum PaymentMethod {
   DEBIT_CARD
   FONEPAY
   UPI
+  ESEWA
+  KHALTI
 }
 
 enum OrderStatus {

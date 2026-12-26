@@ -4,15 +4,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { branchService } from '@/lib/api/branch-service';
+import { useAuthStore } from '@/lib/store/auth-store';
 import { Branch } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import BranchForm, { BranchFormData } from '@/components/admin/BranchForm';
+import MerchantQrSettings from '@/components/payments/MerchantQrSettings';
 import Button from '@/components/ui/Button';
 import Toast from '@/components/ui/Toast';
 import Spinner from '@/components/ui/Spinner';
 
 export default function EditBranchPage() {
     const router = useRouter();
+    const refreshUser = useAuthStore((state) => state.refreshUser);
     const params = useParams();
     const id = params.id as string;
 
@@ -67,6 +70,8 @@ export default function EditBranchPage() {
             });
 
             setTimeout(() => {
+                // The branch switcher and branch-scoped pages read branches from the signed-in user.
+                void refreshUser();
                 router.push('/admin/branches');
             }, 1000);
         } catch (error: unknown) {
@@ -123,6 +128,8 @@ export default function EditBranchPage() {
                     />
                 </CardContent>
             </Card>
+
+            <MerchantQrSettings branchId={branch.id} hasQr={Boolean(branch.paymentQr)} />
         </div>
     );
 }

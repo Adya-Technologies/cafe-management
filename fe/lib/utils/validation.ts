@@ -10,6 +10,7 @@ export const loginSchema = z.object({
 // Public sign-up creates a new cafe owner (ADMIN) and a brand-new tenant on the
 // server. Role is never chosen by the client, so it is not part of this schema.
 export const registerSchema = z.object({
+    cafeName: z.string().trim().min(2, 'Enter the name of your cafe').max(80, 'Cafe name must be 80 characters or less'),
     name: z.string().min(2, 'Name must be at least 2 characters'),
     email: z.string().email('Invalid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters'),
@@ -35,8 +36,8 @@ export const branchSchema = z.object({
     name: z.string().min(2, 'Branch name must be at least 2 characters'),
     location: z.string().min(5, 'Location must be at least 5 characters'),
     tokenSystemEnabled: z.boolean().default(false),
-    tokenRangeStart: z.number().int().min(1).optional(),
-    tokenRangeEnd: z.number().int().min(1).optional(),
+    tokenRangeStart: z.number({ error: 'Enter a number' }).int().min(1).optional(),
+    tokenRangeEnd: z.number({ error: 'Enter a number' }).int().min(1).optional(),
 }).refine((data) => {
     if (data.tokenSystemEnabled) {
         return data.tokenRangeStart && data.tokenRangeEnd && data.tokenRangeStart < data.tokenRangeEnd;

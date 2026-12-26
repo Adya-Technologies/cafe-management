@@ -30,6 +30,13 @@ export interface Supplier extends BaseRecord {
     isActive: boolean;
 }
 
+/** 1 from = quantity to. */
+export interface UnitConversion {
+    from: string;
+    quantity: number;
+    to: string;
+}
+
 export interface InventoryItem extends BaseRecord {
     name: string;
     category: string | null;
@@ -37,6 +44,9 @@ export interface InventoryItem extends BaseRecord {
     quantity: string;
     reorderLevel: string;
     unitCost: string;
+    unitConversions: UnitConversion[];
+    /** Units a recipe can use for this item. */
+    recipeUnits: string[];
     supplierId: string | null;
     supplier: NamedRef | null;
 }
@@ -61,6 +71,9 @@ export interface Recipe extends BaseRecord {
         id: string;
         inventoryItemId: string;
         quantity: string;
+        unit: string;
+        /** For one serving, in Rs. Null when the unit cannot be converted. */
+        cost: number | null;
         inventoryItem: NamedRef & { unit: string; unitCost: string };
     }[];
 }
@@ -121,6 +134,17 @@ export const operationsService = {
     },
     async remove(resource: ResourceName, id: string) {
         await apiClient.delete(`/operations/${resource}/${id}`);
+    },
+    async suggestUnits(item: { name: string; category: string; unit: string }) {
+        return (await apiClient.post<{ source: 'ai' | 'typical' | 'none'; conversions: UnitConversion[]; understoodAs: string }>('/operations/units/suggest', item)).data;
+    },
+    /** Items at or below their reorder level. */
+    async lowStock(branchId: string): Promise<InventoryItem[]> {
+        return (await apiClient.get<InventoryItem[]>('/operations/low-stock', branchParams(branchId))).data;
+    },
+    /** Adds the built-in Nepal cafe catalogue to a branch, skipping what it already has. */
+    async addStarterData(kind: 'inventory' | 'menu', branchId: string): Promise<number> {
+        return (await apiClient.post<{ added: number }>(`/operations/starter/${kind}`, { branchId })).data.added;
     },
     async setPurchaseStatus(id: string, status: 'RECEIVED' | 'CANCELLED') {
         await apiClient.put(`/operations/purchases/${id}/status`, { status });

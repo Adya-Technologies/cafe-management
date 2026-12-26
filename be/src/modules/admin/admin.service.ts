@@ -105,12 +105,20 @@ export class AdminService {
         return serializeEmployee(user);
     }
 
-    static async listEmployees(tenantId: string, branchId?: string) {
+    static async listEmployees(tenantId: string, branchId?: string, includeUnassigned = false) {
         const users = await prisma.user.findMany({
             where: {
                 tenantId,
                 isActive: true,
-                ...(branchId ? { branches: { some: { id: branchId } } } : {}),
+                ...(branchId
+                    ? {
+                          OR: [
+                              { branches: { some: { id: branchId } } },
+                              // Otherwise someone added without a branch is in no branch's list.
+                              ...(includeUnassigned ? [{ branches: { none: {} } }] : []),
+                          ],
+                      }
+                    : {}),
             },
             select: employeeSelect,
             orderBy: { createdAt: 'desc' },
@@ -196,6 +204,7 @@ export class AdminService {
         hasTokenSystem: boolean;
         maxTokenNumber?: number;
         imageUrl?: string;
+        paymentQr?: string;
         tenantId: string;
     }) {
         await assertBranchEntitlement(data.tenantId);
@@ -208,6 +217,7 @@ export class AdminService {
                 hasTokenSystem: data.hasTokenSystem,
                 maxTokenNumber: data.maxTokenNumber,
                 imageUrl: data.imageUrl,
+                paymentQr: data.paymentQr,
                 tenantId: data.tenantId,
             },
         });
@@ -290,6 +300,7 @@ export class AdminService {
             hasTokenSystem?: boolean;
             maxTokenNumber?: number;
             imageUrl?: string;
+            paymentQr?: string | null;
         }
     ) {
         const existing = await prisma.branch.findFirst({
@@ -351,6 +362,15 @@ export class AdminService {
         }
 
         const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4000';
+
+        const duplicate = await prisma.table.findFirst({
+            where: { branchId: data.branchId, label: data.label },
+            select: { id: true },
+        });
+
+        if (duplicate) {
+            throw new Error(`Table ${data.label} already exists in this branch`);
+        }
 
         const table = await prisma.table.create({
             data: {
@@ -496,7 +516,7 @@ export class AdminService {
             }),
             prisma.orderItem.findMany({
                 where: {
-                    order: baseWhere,
+                    order: { ...baseWhere, status: 'COMPLETED' },
                 },
                 include: {
                     menuItem: true,

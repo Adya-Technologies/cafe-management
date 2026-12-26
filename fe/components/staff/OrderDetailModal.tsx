@@ -1,9 +1,12 @@
 'use client';
 
+import { orderNumber } from '@/lib/utils/order-number';
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { Order, OrderStatus, OrderType } from '@/lib/types';
 import { orderService } from '@/lib/api/order-service';
+import CollectPayment from '@/components/payments/CollectPayment';
+import { paymentLabel } from '@/lib/utils/payment-methods';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
@@ -23,6 +26,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
     const [isUpdating, setIsUpdating] = useState(false);
     const [newStatus, setNewStatus] = useState<OrderStatus>(OrderStatus.PENDING);
     const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+    const [collecting, setCollecting] = useState(false);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error'; isVisible: boolean }>({
         message: '',
         type: 'success',
@@ -107,9 +111,9 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
             await loadOrder(order.id);
             if (onUpdate) onUpdate();
             onClose();
-        } catch {
+        } catch (error) {
             setToast({
-                message: 'Failed to cancel order',
+                message: error instanceof Error ? error.message : 'Failed to cancel order',
                 type: 'error',
                 isVisible: true,
             });
@@ -123,7 +127,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
         if (!order) return;
         try {
             const blob = await orderService.generateKOT(order.id);
-            orderService.downloadPDF(blob, `KOT-${order.tokenNumber || order.id.slice(0, 6)}.pdf`);
+            orderService.downloadPDF(blob, `KOT-${orderNumber(order)}.pdf`);
             setToast({
                 message: 'KOT generated successfully',
                 type: 'success',
@@ -142,7 +146,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
         if (!order) return;
         try {
             const blob = await orderService.generateBill(order.id);
-            orderService.downloadPDF(blob, `Bill-${order.tokenNumber || order.id.slice(0, 6)}.pdf`);
+            orderService.downloadPDF(blob, `Bill-${orderNumber(order)}.pdf`);
             setToast({
                 message: 'Bill generated successfully',
                 type: 'success',
@@ -163,7 +167,7 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
         <Modal
             isOpen={!!orderId}
             onClose={onClose}
-            title={`Order #${order?.tokenNumber || order?.id.slice(0, 8)}`}
+            title={`Order #${order ? orderNumber(order) : ''}`}
             fullContent
             theme="light"
         >
@@ -278,6 +282,11 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
                         </div>
 
                         <div className="space-y-4">
+                            {order.paidAt ? (
+                                <p className="rounded-lg bg-[#d6f2e1] px-3 py-2 text-sm font-semibold text-[#14603a]">Paid, {paymentLabel(order.paymentMethod)}</p>
+                            ) : order.status !== OrderStatus.CANCELLED && (
+                                <Button fullWidth onClick={() => setCollecting(true)}>Collect payment</Button>
+                            )}
                             <div className="flex gap-2">
                                 <Select
                                     value={newStatus}
@@ -323,6 +332,18 @@ export default function OrderDetailModal({ orderId, onClose, onUpdate }: OrderDe
                         </div>
                     </div>
                 </div>
+            )}
+
+            {collecting && order && (
+                <CollectPayment
+                    order={order}
+                    onClose={() => setCollecting(false)}
+                    onPaid={() => {
+                        setCollecting(false);
+                        void loadOrder(order.id);
+                        onUpdate?.();
+                    }}
+                />
             )}
 
             <Modal

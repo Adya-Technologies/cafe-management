@@ -21,6 +21,8 @@ export interface Field {
     type?: 'text' | 'number' | 'date' | 'datetime-local' | 'tel' | 'email' | 'select' | 'textarea' | 'checkbox';
     required?: boolean;
     options?: Option[];
+    /** Select only: keep showing a saved value that is not one of the options. */
+    keepSaved?: boolean;
     min?: number;
     step?: string;
     placeholder?: string;
@@ -46,13 +48,16 @@ interface ResourcePageProps<T extends BaseRecord> {
     searchText: (row: T) => string;
     stats?: (rows: T[]) => Stat[];
     filter?: { label: string; options: Option[]; match: (row: T, value: string) => boolean };
+    /** Extra buttons beside "Add". */
+    headerActions?: (tools: RowTools) => ReactNode;
     rowActions?: (row: T, tools: RowTools) => ReactNode;
     canEdit?: (row: T) => boolean;
     canDelete?: (row: T) => boolean;
     /** Extra form content whose values are merged into the saved record. */
     extraForm?: {
         initial: (row: T | null) => unknown;
-        render: (value: unknown, onChange: (value: unknown) => void) => ReactNode;
+        /** `values` holds what is typed in the other fields. */
+        render: (value: unknown, onChange: (value: unknown) => void, values: Values) => ReactNode;
         toPayload: (value: unknown) => Record<string, unknown>;
     };
 }
@@ -96,7 +101,7 @@ const toPayload = (fields: Field[], values: Values) =>
     );
 
 export default function ResourcePage<T extends BaseRecord>(props: ResourcePageProps<T>) {
-    const { resource, title, description, noun, fields, columns, searchText, stats, filter, rowActions, canEdit, canDelete, extraForm } = props;
+    const { resource, title, description, noun, fields, columns, searchText, stats, filter, headerActions, rowActions, canEdit, canDelete, extraForm } = props;
     const branchId = useAuthStore((state) => state.selectedBranchId);
     const formId = useId();
     const [rows, setRows] = useState<T[]>([]);
@@ -184,6 +189,7 @@ export default function ResourcePage<T extends BaseRecord>(props: ResourcePagePr
         <div>
             <Toast message={toast.message} type={toast.type} isVisible={toast.isVisible} onClose={() => setToast((prev) => ({ ...prev, isVisible: false }))} />
             <PageHeader title={title} description={description}>
+                {headerActions?.({ run })}
                 <Button size="sm" onClick={() => openForm(null)} disabled={!branchId} className="min-h-10">
                     <Icon name="plus" /> Add {noun}
                 </Button>
@@ -253,6 +259,7 @@ export default function ResourcePage<T extends BaseRecord>(props: ResourcePagePr
                                     {field.type === 'select' ? (
                                         <select {...common} onChange={(event) => set(event.target.value)} className={`${common.className} h-11`}>
                                             {(!field.required || !value) && <option value="">{field.required ? 'Select...' : 'None'}</option>}
+                                            {field.keepSaved && value && !field.options?.some((option) => option.value === value) && <option value={String(value)}>{String(value)}</option>}
                                             {field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                                         </select>
                                     ) : field.type === 'textarea' ? (
@@ -263,7 +270,7 @@ export default function ResourcePage<T extends BaseRecord>(props: ResourcePagePr
                                 </div>
                             );
                         })}
-                        {extraForm && <div className="sm:col-span-2">{extraForm.render(extra, setExtra)}</div>}
+                        {extraForm && <div className="sm:col-span-2">{extraForm.render(extra, setExtra, values)}</div>}
                     </div>
                     {formError && <p role="alert" className="mt-4 rounded-lg bg-[#fde0e3] px-3 py-2 text-sm text-[#9b1c2c]">{formError}</p>}
                     <div className="mt-6 flex justify-end gap-2">

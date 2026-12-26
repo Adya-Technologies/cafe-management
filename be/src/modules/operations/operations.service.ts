@@ -1,5 +1,10 @@
+import { PAYMENT_METHODS } from '../../utils/payment-methods';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database';
+import { getActiveSubscription } from '../../utils/entitlements';
+import { parseConversions, readConversions, recipeUnits, toStockUnit, unitFactors, UnitError } from '../../utils/units';
+import { suggestUnits } from './unit-suggestions';
+import { STARTER_INVENTORY, STARTER_MENU } from './starter-catalog';
 
 /** Thrown for anything the caller can fix; the controller maps `status` to the HTTP response. */
 export class OperationsError extends Error {
@@ -41,7 +46,6 @@ interface ResourceDef {
     orderBy: object;
 }
 
-const PAYMENT_METHODS = ['CASH_PAYMENT', 'CREDIT_CARD', 'DEBIT_CARD', 'FONEPAY', 'UPI'] as const;
 const name = { select: { id: true, name: true } };
 
 export const RESOURCES: Record<string, ResourceDef> = {
@@ -97,7 +101,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
         include: {
             menuItem: { select: { id: true, name: true, price: true } },
             ingredients: {
-                include: { inventoryItem: { select: { id: true, name: true, unit: true, unitCost: true } } },
+                include: { inventoryItem: { select: { id: true, name: true, unit: true, unitCost: true, unitConversions: true } } },
             },
         },
         orderBy: { createdAt: 'desc' },
@@ -267,24 +271,68 @@ export class OperationsService {
         if (!Array.isArray(raw) || raw.length === 0) throw new OperationsError('Add at least one ingredient');
         const rows = raw.map((row) => ({
             inventoryItemId: String(row?.inventoryItemId ?? ''),
+            unit: typeof row?.unit === 'string' && row.unit ? row.unit : null,
             quantity: parseField({ type: 'number', label: 'Ingredient quantity', required: true, min: 0.001 }, row?.quantity ?? null) as number,
         }));
         const ids = [...new Set(rows.map((row) => row.inventoryItemId))];
         if (ids.length !== rows.length) throw new OperationsError('Each ingredient can only be added once');
-        const count = await prisma.inventoryItem.count({
+        const items = await prisma.inventoryItem.findMany({
             where: { id: { in: ids }, tenantId: scope.tenantId, branchId },
         });
-        if (count !== ids.length) throw new OperationsError('An ingredient was not found in this branch');
-        return rows;
+        if (items.length !== ids.length) throw new OperationsError('An ingredient was not found in this branch');
+        const byId = new Map(items.map((item) => [item.id, item]));
+        return rows.map((row) => {
+            const item = byId.get(row.inventoryItemId)!;
+            if (!toStockUnit(row.quantity, row.unit, item))
+                throw new OperationsError(`${item.name} cannot be measured in ${row.unit}. Set that unit up on the item in Inventory first.`);
+            return { ...row, unit: row.unit ?? item.unit };
+        });
+    }
+
+    private static conversions(raw: unknown, unit: string) {
+        try {
+            return parseConversions(raw, unit);
+        } catch (error) {
+            if (error instanceof UnitError) throw new OperationsError(error.message);
+            throw error;
+        }
+    }
+
+    /** Adds the unit maths, so clients never have to convert anything themselves. */
+    private static present(def: ResourceDef, row: any) {
+        if (def.model === 'inventoryItem') return { ...row, recipeUnits: recipeUnits(row) };
+        if (def.model !== 'recipe') return row;
+        return {
+            ...row,
+            ingredients: row.ingredients.map((ingredient: any) => {
+                const used = toStockUnit(ingredient.quantity, ingredient.unit, ingredient.inventoryItem);
+                return {
+                    ...ingredient,
+                    unit: ingredient.unit ?? ingredient.inventoryItem.unit,
+                    cost: used ? Number(used.mul(ingredient.inventoryItem.unitCost)) : null,
+                };
+            }),
+        };
+    }
+
+    static suggestUnits(body: Record<string, unknown>) {
+        const text = (label: string, raw: unknown, required: boolean) =>
+            String(parseField({ type: 'string', label, required }, raw ?? null) ?? '').slice(0, 100);
+        return suggestUnits({
+            name: text('Item name', body.name, true),
+            category: text('Category', body.category, false),
+            unit: text('Unit', body.unit, true),
+        });
     }
 
     static async list(key: string, scope: Scope, branchId?: string) {
         const def = this.resource(key);
-        return this.delegate(prisma, def.model).findMany({
+        const rows: any[] = await this.delegate(prisma, def.model).findMany({
             where: this.scopeWhere(scope, branchId),
             include: def.include,
             orderBy: def.orderBy,
         });
+        return rows.map((row) => this.present(def, row));
     }
 
     static async create(key: string, scope: Scope, body: Record<string, unknown>) {
@@ -299,11 +347,83 @@ export class OperationsService {
         if (def.model === 'offer') this.checkOffer(data);
         if (def.model === 'recipe')
             data.ingredients = { create: await this.parseIngredients(body.ingredients, scope, branchId) };
+        if (def.model === 'inventoryItem' && body.unitConversions !== undefined)
+            data.unitConversions = this.conversions(body.unitConversions, data.unit as string);
 
-        return this.delegate(prisma, def.model).create({
+        const created = await this.delegate(prisma, def.model).create({
             data: { ...data, branchId, tenantId: scope.tenantId },
             include: def.include,
         });
+        return this.present(def, created);
+    }
+
+    /** Copies the built-in catalogue into a branch, skipping names it already has, so it is safe to repeat. */
+    static async addStarterData(scope: Scope, kind: string, branchId: unknown) {
+        if (kind !== 'inventory' && kind !== 'menu') throw new OperationsError('Unknown starter data', 404);
+        if (typeof branchId !== 'string' || !branchId) throw new OperationsError('Select a branch first');
+        this.scopeWhere(scope, branchId);
+        const { tenantId } = scope;
+        const branch = await prisma.branch.findFirst({ where: { id: branchId, tenantId, isActive: true } });
+        if (!branch) throw new OperationsError('Branch not found', 404);
+        const menuLimit = kind === 'menu' ? (await getActiveSubscription(tenantId))?.plan?.menuItemsLimit : null;
+
+        const key = (value: string) => value.trim().toLowerCase();
+        const missing = <T extends { name: string }>(catalogue: T[], existing: { name: string }[]) => {
+            const names = new Set(existing.map((row) => key(row.name)));
+            return catalogue.filter((row) => !names.has(key(row.name)));
+        };
+        const owner = { branchId, tenantId };
+
+        return prisma.$transaction(
+            async (tx) => {
+                // Names are not unique in the database, so two clicks at once must take turns.
+                await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`starter:${tenantId}`}))`;
+
+                if (kind === 'inventory') {
+                    const existing = await tx.inventoryItem.findMany({
+                        where: owner,
+                        select: { id: true, name: true, unit: true, unitConversions: true },
+                    });
+                    const items = missing(STARTER_INVENTORY, existing);
+                    await tx.inventoryItem.createMany({
+                        data: items.map((item) => ({ ...item, unitConversions: item.unitConversions as object[], ...owner })),
+                    });
+
+                    // Items added before kitchen units existed get the typical ones, in one statement.
+                    const typical = new Map(STARTER_INVENTORY.map((item) => [key(item.name), item]));
+                    const fill = existing.flatMap((row) => {
+                        const match = typical.get(key(row.name));
+                        const wanted = match && match.unit === row.unit && !readConversions(row.unitConversions).length ? match.unitConversions : [];
+                        return wanted.length ? [{ id: row.id, conversions: wanted }] : [];
+                    });
+                    if (fill.length)
+                        await tx.$executeRaw`
+                            UPDATE "InventoryItem" AS item
+                            SET "unitConversions" = fill.conversions, "updatedAt" = ${new Date()}
+                            FROM jsonb_to_recordset(${JSON.stringify(fill)}::jsonb) AS fill(id text, conversions jsonb)
+                            WHERE item."id" = fill.id`;
+                    return { added: items.length, unitsAdded: fill.length };
+                }
+
+                const visible = { tenantId, OR: [{ branchId }, { sharedBranchIds: { has: branchId } }] };
+                const dishes = missing(STARTER_MENU, await tx.menuItem.findMany({ where: visible, select: { name: true } }));
+                if (menuLimit !== null && menuLimit !== undefined) {
+                    const room = Math.max(menuLimit - (await tx.menuItem.count({ where: { tenantId } })), 0);
+                    if (dishes.length > room)
+                        throw new OperationsError(
+                            `Your plan allows ${menuLimit} menu items and has room for ${room} more, but the starter menu needs ${dishes.length}.`
+                        );
+                }
+                const categories = missing(
+                    [...new Set(dishes.map((dish) => dish.category))].map((name) => ({ name })),
+                    await tx.category.findMany({ where: visible, select: { name: true } })
+                );
+                await tx.category.createMany({ data: categories.map((category) => ({ ...category, ...owner })) });
+                await tx.menuItem.createMany({ data: dishes.map((dish) => ({ ...dish, ...owner })) });
+                return { added: dishes.length };
+            },
+            { maxWait: 10_000, timeout: 20_000 }
+        );
     }
 
     private static async find(def: ResourceDef, scope: Scope, id: string) {
@@ -334,7 +454,38 @@ export class OperationsService {
             if (count === 0) throw new OperationsError('Only open purchases can be edited');
             return prisma.purchase.findUnique({ where: { id }, include: def.include });
         }
-        return this.delegate(prisma, def.model).update({ where: { id }, data, include: def.include });
+        if (def.model === 'inventoryItem') return this.updateInventoryItem(def, row, data, body.unitConversions);
+        return this.present(def, await this.delegate(prisma, def.model).update({ where: { id }, data, include: def.include }));
+    }
+
+    /** Refuses unit changes that would leave a recipe using a unit the item no longer has. */
+    private static async updateInventoryItem(def: ResourceDef, row: any, data: Record<string, unknown>, rawConversions: unknown) {
+        const unit = (data.unit as string | undefined) ?? row.unit;
+        if (rawConversions !== undefined || unit !== row.unit)
+            data.unitConversions = this.conversions(rawConversions ?? readConversions(row.unitConversions), unit);
+
+        const updated = await prisma.$transaction(
+            async (tx) => {
+                if (data.unitConversions) {
+                    const factors = unitFactors(unit, readConversions(data.unitConversions));
+                    const uses = await tx.recipeIngredient.findMany({
+                        where: { inventoryItemId: row.id },
+                        select: { unit: true, recipe: { select: { menuItem: { select: { name: true } } } } },
+                    });
+                    const broken = uses.find((use) => !factors.has(use.unit ?? row.unit));
+                    if (broken)
+                        throw new OperationsError(
+                            `The recipe for ${broken.recipe.menuItem.name} uses ${row.name} in ${broken.unit ?? row.unit}. Keep a line that links ${broken.unit ?? row.unit} to ${unit}, or change that recipe first.`
+                        );
+                    // Older recipes mean "the stock unit". Pin it, so 1 kg does not turn into 1 gram.
+                    if (unit !== row.unit)
+                        await tx.recipeIngredient.updateMany({ where: { inventoryItemId: row.id, unit: null }, data: { unit: row.unit } });
+                }
+                return tx.inventoryItem.update({ where: { id: row.id }, data, include: def.include as Prisma.InventoryItemInclude });
+            },
+            { maxWait: 10_000, timeout: 15_000 }
+        );
+        return this.present(def, updated);
     }
 
     static async remove(key: string, scope: Scope, id: string) {
@@ -365,6 +516,19 @@ export class OperationsService {
                     data: { quantity: { increment: purchase.quantity }, unitCost: purchase.unitCost },
                 });
             return purchase;
+        });
+    }
+
+    /** Items at or below their reorder level. Items without a reorder level are not watched. */
+    static async lowStock(scope: Scope, branchId?: string) {
+        return prisma.inventoryItem.findMany({
+            where: {
+                ...this.scopeWhere(scope, branchId),
+                reorderLevel: { gt: 0 },
+                quantity: { lte: prisma.inventoryItem.fields.reorderLevel },
+            },
+            include: RESOURCES.inventory.include,
+            orderBy: { name: 'asc' },
         });
     }
 

@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import Image from 'next/image';
 import Link from 'next/link';
 import { authService } from '@/lib/api/auth-service';
 import { useAuthStore } from '@/lib/store/auth-store';
 import { registerSchema, RegisterFormData } from '@/lib/utils/validation';
 import Button from '@/components/ui/Button';
-import BrandMark from '@/components/ui/BrandMark';
 import Input from '@/components/ui/Input';
 
 export default function RegisterPage() {
@@ -45,91 +45,29 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 relative overflow-hidden">
-            {/* Animated background elements */}
-            <div className="absolute inset-0 overflow-hidden">
-                <div className="absolute -inset-[10px] opacity-50">
-                    <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-brand-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
-                    <div className="absolute top-1/2 left-1/4 w-96 h-96 bg-brand-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-1000" />
-                    <div className="absolute bottom-1/4 right-1/3 w-96 h-96 bg-brand-400 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-500" />
-                </div>
-            </div>
-
-            {/* Register card */}
-            <div className="w-full max-w-md relative z-10 animate-slide-up">
-                <div className="glass-card p-8 rounded-2xl shadow-2xl">
-                    {/* Header */}
-                    <div className="text-center mb-8">
-                        <BrandMark className="mx-auto mb-5 h-10 w-auto text-brand-400" />
-                        <h1 className="text-3xl font-bold bg-gradient-to-r from-brand-300 to-brand-400 bg-clip-text text-transparent mb-2">
-                            Create Account
-                        </h1>
-                        <p className="text-gray-400">Join our cafe management system</p>
+        <div className="app-shell flex min-h-screen items-center justify-center p-4">
+            <div className="w-full max-w-sm">
+                <div className="panel p-7">
+                    <div className="mb-6">
+                        <Image src="/logo.png" alt="ST Technology, your end-to-end IT partner" width={599} height={339} priority className="mx-auto mb-7 h-auto w-44" />
+                        <h1 className="text-2xl font-bold">Create your cafe</h1>
+                        <p className="mt-1 text-sm text-[#5b6472]">For owners. You add your staff after signing up.</p>
                     </div>
 
-                    {/* Error message */}
-                    {error && (
-                        <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">
-                            {error}
-                        </div>
-                    )}
+                    {error && <div role="alert" className="mb-5 rounded-lg bg-[#fde0e3] p-3 text-sm text-[#9b1c2c]">{error}</div>}
 
-                    {/* Register form */}
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                        <Input
-                            label="Full Name"
-                            type="text"
-                            {...register('name')}
-                            error={errors.name?.message}
-                        />
-
-                        <Input
-                            label="Email"
-                            type="email"
-                            {...register('email')}
-                            error={errors.email?.message}
-                        />
-
-                        <Input
-                            label="Password"
-                            type="password"
-                            {...register('password')}
-                            error={errors.password?.message}
-                        />
-
-                        <p className="text-xs text-gray-500">
-                            Signing up creates your own cafe workspace. You can add
-                            managers and staff from the admin dashboard afterwards.
-                        </p>
-
-                        <Button
-                            type="submit"
-                            fullWidth
-                            isLoading={isLoading}
-                            className="mt-6"
-                        >
-                            Create Account
-                        </Button>
+                        <Input label="Cafe name" autoComplete="organization" floatingLabel={false} placeholder="Himalayan Coffee House" {...register('cafeName')} error={errors.cafeName?.message} />
+                        <Input label="Your name" autoComplete="name" floatingLabel={false} placeholder="Full name" {...register('name')} error={errors.name?.message} />
+                        <Input label="Email" type="email" autoComplete="email" floatingLabel={false} placeholder="name@example.com" {...register('email')} error={errors.email?.message} />
+                        <Input label="Password" type="password" autoComplete="new-password" floatingLabel={false} placeholder="At least 6 characters" {...register('password')} error={errors.password?.message} />
+                        <Button type="submit" fullWidth isLoading={isLoading} className="mt-6">Create account</Button>
                     </form>
-
-                    {/* Login link */}
-                    <div className="mt-6 text-center">
-                        <p className="text-gray-400 text-sm">
-                            Already have an account?{' '}
-                            <Link
-                                href="/login"
-                                className="text-brand-400 hover:text-brand-300 font-medium transition-colors"
-                            >
-                                Sign in
-                            </Link>
-                        </p>
-                    </div>
+                    <p className="mt-6 border-t border-[#e5e8ec] pt-5 text-center text-sm text-[#5b6472]">
+                        Already have an account? <Link href="/login" className="font-semibold text-brand-600">Sign in</Link>
+                    </p>
                 </div>
-
-                {/* Footer */}
-                <p className="text-center text-gray-500 text-sm mt-6">
-                    Cafe Management System © 2026
-                </p>
+                <p className="mt-5 text-center text-sm text-[#5b6472]">Cafe Management System © 2026</p>
             </div>
         </div>
     );

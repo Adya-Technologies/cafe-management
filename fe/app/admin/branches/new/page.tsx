@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { branchService } from '@/lib/api/branch-service';
+import { useAuthStore } from '@/lib/store/auth-store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import BranchForm, { BranchFormData } from '@/components/admin/BranchForm';
 import Button from '@/components/ui/Button';
@@ -11,6 +12,9 @@ import Toast from '@/components/ui/Toast';
 
 export default function NewBranchPage() {
     const router = useRouter();
+    const refreshUser = useAuthStore((state) => state.refreshUser);
+    const cafeName = useAuthStore((state) => state.user?.cafeName);
+    const isFirstBranch = useAuthStore((state) => !state.user?.branches?.length);
     const [isLoading, setIsLoading] = useState(false);
     const [toast, setToast] = useState<{ message: string; type: 'success' | 'error'; isVisible: boolean }>({
         message: '',
@@ -27,6 +31,7 @@ export default function NewBranchPage() {
                 tokenSystemEnabled: data.tokenSystemEnabled,
                 tokenRangeStart: data.tokenRangeStart,
                 tokenRangeEnd: data.tokenRangeEnd,
+                paymentQr: data.paymentQr,
                 imageFile: data.imageFile,
             });
 
@@ -37,6 +42,8 @@ export default function NewBranchPage() {
             });
 
             setTimeout(() => {
+                // The branch switcher and branch-scoped pages read branches from the signed-in user.
+                void refreshUser();
                 router.push('/admin/branches');
             }, 1000);
         } catch (error: unknown) {
@@ -75,7 +82,7 @@ export default function NewBranchPage() {
                     <CardTitle>Branch Details</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <BranchForm onSubmit={handleSubmit} isLoading={isLoading} />
+                    <BranchForm defaultName={isFirstBranch ? cafeName : undefined} onSubmit={handleSubmit} isLoading={isLoading} />
                 </CardContent>
             </Card>
         </div>

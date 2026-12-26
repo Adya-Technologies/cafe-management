@@ -19,6 +19,12 @@ router.get('/orders/active', StaffController.getActiveOrders);
 // Get orders by status
 router.get('/orders/status/:status', StaffController.getOrdersByStatus);
 
+// Payments: orders still to be paid, recording a payment, undoing one, and a QR for any amount
+router.get('/orders/unpaid', StaffController.getUnpaidOrders);
+router.put('/orders/:id/payment', StaffController.recordPayment);
+router.delete('/orders/:id/payment', requireRole('ADMIN', 'MANAGER', 'SUPER_ADMIN'), StaffController.undoPayment);
+router.post('/payment-qr', StaffController.createPaymentQr);
+
 // Complete an order
 router.put('/orders/:id/complete', StaffController.completeOrder);
 

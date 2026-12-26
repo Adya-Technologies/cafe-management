@@ -57,9 +57,10 @@ export default function EmployeesPage() {
                 isVisible: true,
             });
         } catch (error: unknown) {
-            console.error('Failed to delete employee:', error);
+            // Close first: the message would sit blurred behind the dialog.
+            setDeleteConfirm(null);
             setToast({
-                message: 'Failed to delete employee',
+                message: error instanceof Error ? error.message : 'Failed to delete employee',
                 type: 'error',
                 isVisible: true,
             });
@@ -125,6 +126,9 @@ export default function EmployeesPage() {
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate font-semibold">{employee.name}</p>
                                     <p className="truncate text-sm text-[#5b6472]">{employee.email}</p>
+                                    {employee.role !== 'ADMIN' && !employee.branchIds?.length && (
+                                        <p className="text-sm text-[#b42336]">No branch yet. Edit to choose one.</p>
+                                    )}
                                 </div>
                                 <Badge variant={employee.role === 'ADMIN' ? 'info' : 'default'}>
                                     {employee.role === 'ADMIN' ? 'Admin' : employee.role === 'MANAGER' ? 'Manager' : 'Staff'}
@@ -168,7 +172,7 @@ export default function EmployeesPage() {
 
             <Modal isOpen={deleteConfirm !== null} onClose={() => setDeleteConfirm(null)} title="Delete Employee">
                 <p className="mb-6 leading-relaxed text-gray-300">
-                    Are you sure you want to delete this employee? This action cannot be undone.
+                    Delete {employees.find((employee) => employee.id === deleteConfirm)?.name}? They will no longer be able to sign in.
                 </p>
                 <div className="flex justify-end gap-3">
                     <Button variant="ghost" onClick={() => setDeleteConfirm(null)}>

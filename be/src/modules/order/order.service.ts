@@ -1,5 +1,7 @@
+import { PaymentMethod } from '@prisma/client';
 import prisma from '../../config/database';
 import { TokenManager } from '../../utils/token';
+import { deductOrderStock } from '../../utils/stock';
 
 const roundCurrency = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
@@ -30,7 +32,7 @@ export class OrderService {
             customerPhone?: string;
             deviceId?: string;
             orderType?: 'DINE_IN' | 'TAKEAWAY';
-            paymentMethod?: 'CASH_PAYMENT' | 'FONEPAY' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'UPI';
+            paymentMethod?: PaymentMethod;
             discountPercentage?: number;
             tableId?: string;
         },
@@ -176,6 +178,8 @@ export class OrderService {
         tenantId: string;
         branchId?: string;
         status?: string;
+        /** true = money received (dates then mean when it was received), false = still to pay. */
+        paid?: boolean;
         startDate?: Date;
         endDate?: Date;
     }) {
@@ -185,8 +189,9 @@ export class OrderService {
                 tenantId: filters.tenantId,
                 ...(filters.branchId && { branchId: filters.branchId }),
                 ...(filters.status && { status: filters.status as any }),
+                ...(filters.paid !== undefined && { paidAt: filters.paid ? { not: null } : null }),
                 ...((filters.startDate || filters.endDate) && {
-                    createdAt: {
+                    [filters.paid ? 'paidAt' : 'createdAt']: {
                         ...(filters.startDate && { gte: filters.startDate }),
                         ...(filters.endDate && { lte: filters.endDate }),
                     },
@@ -251,32 +256,45 @@ export class OrderService {
             return this.requestCancellation(id, completedBy, tenantId, branchIds);
         }
 
-        const order = await prisma.order.update({
-            where: { id: existing.id },
-            data: {
-                status,
-                ...(status === 'COMPLETED' && {
-                    completedAt: new Date(),
-                    completedBy,
-                }),
-                ...(status !== 'CANCELLATION_PENDING' && {
-                    cancellationRequestedAt: null,
-                    cancellationRequestedBy: null,
-                    cancellationExpiresAt: null,
-                    cancellationPreviousStatus: null,
-                    cancellationFinalizedAt: null,
-                }),
-            },
-            include: {
-                orderItems: {
-                    include: {
-                        menuItem: true,
+        const order = await prisma.$transaction(
+            async (tx) => {
+                // Only an open order changes, so completing one twice cannot take its stock twice.
+                const { count } = await tx.order.updateMany({
+                    where: { id: existing.id, status: { notIn: ['COMPLETED', 'CANCELLED'] } },
+                    data: {
+                        status,
+                        ...(status === 'COMPLETED' && {
+                            completedAt: new Date(),
+                            completedBy,
+                        }),
+                        ...(status !== 'CANCELLATION_PENDING' && {
+                            cancellationRequestedAt: null,
+                            cancellationRequestedBy: null,
+                            cancellationExpiresAt: null,
+                            cancellationPreviousStatus: null,
+                            cancellationFinalizedAt: null,
+                        }),
                     },
-                },
-                branch: true,
-                table: true,
+                });
+                if (count > 0 && status === 'COMPLETED') await deductOrderStock(tx, existing.id);
+
+                const updated = await tx.order.findUniqueOrThrow({
+                    where: { id: existing.id },
+                    include: {
+                        orderItems: {
+                            include: {
+                                menuItem: true,
+                            },
+                        },
+                        branch: true,
+                        table: true,
+                    },
+                });
+                if (updated.status !== status) throw new Error('Completed or cancelled orders cannot be updated');
+                return updated;
             },
-        });
+            { maxWait: 10_000, timeout: 15_000 }
+        );
 
         return order;
     }
@@ -298,7 +316,7 @@ export class OrderService {
                 ...(tenantId ? { tenantId } : {}),
                 ...(branchIds && branchIds.length > 0 ? { branchId: { in: branchIds } } : {}),
             },
-            select: { status: true },
+            select: { status: true, paidAt: true },
         });
 
         if (!existing) {
@@ -309,10 +327,14 @@ export class OrderService {
             throw new Error('Order already cancelled');
         }
 
+        if (existing.paidAt) {
+            throw new Error('This order is already paid. Undo the payment first, then cancel it.');
+        }
+
         const now = new Date();
 
         return prisma.order.update({
-            where: { id: orderId },
+            where: { id: orderId, paidAt: null },
             data: {
                 status: 'CANCELLED',
                 cancellationRequestedAt: now,
@@ -326,5 +348,41 @@ export class OrderService {
                 table: true,
             },
         });
+    }
+
+    /** Served orders first, since those customers may be about to leave. */
+    static async listUnpaidOrders(branchId: string, tenantId: string) {
+        const orders = await prisma.order.findMany({
+            where: { branchId, tenantId, paidAt: null, status: { not: 'CANCELLED' } },
+            include: { orderItems: { include: { menuItem: true } }, table: true },
+            orderBy: { createdAt: 'asc' },
+        });
+        return orders.sort((a, b) => Number(b.status === 'COMPLETED') - Number(a.status === 'COMPLETED'));
+    }
+
+    /** Records (or undoes, with no method) that the money for an order was received. */
+    static async setPayment(
+        id: string,
+        payment: { method: PaymentMethod; userId: string } | null,
+        scope: { tenantId: string; branchIds?: string[] }
+    ) {
+        const where = { id, tenantId: scope.tenantId, ...(scope.branchIds && { branchId: { in: scope.branchIds } }) };
+        // The conditions are in the update itself, so two people cannot record the same payment twice.
+        const { count } = await prisma.order.updateMany({
+            where: { ...where, ...(payment ? { paidAt: null, status: { not: 'CANCELLED' } } : { paidAt: { not: null } }) },
+            data: payment
+                ? { paidAt: new Date(), paidBy: payment.userId, paymentMethod: payment.method }
+                : { paidAt: null, paidBy: null },
+        });
+        const order = await prisma.order.findFirst({
+            where,
+            include: { orderItems: { include: { menuItem: true } }, branch: true, table: true },
+        });
+        if (!order) throw new Error('Order not found');
+        if (count === 0) {
+            if (!payment) throw new Error('This order is not marked as paid');
+            throw new Error(order.paidAt ? 'This order is already paid' : 'A cancelled order cannot be paid');
+        }
+        return order;
     }
 }

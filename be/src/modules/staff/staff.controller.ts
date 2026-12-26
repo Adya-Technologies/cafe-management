@@ -3,6 +3,16 @@ import { AuthRequest } from '../../middleware/auth';
 import { StaffService } from './staff.service';
 import { OrderService } from '../order/order.service';
 import { generateKOT, generateBill } from '../../utils/pdf';
+import { safeErrorMessage } from '../../utils/errors';
+import prisma from '../../config/database';
+import { billQrText, qrDataUrl, readMerchantQr } from '../../utils/nepal-qr';
+import { isPaymentMethod } from '../../utils/payment-methods';
+
+// Owners reach every branch of their cafe; everyone else only the branches they are assigned to.
+const paymentScope = (req: AuthRequest) => {
+    const isOwner = req.user?.role === 'ADMIN' || req.user?.role === 'SUPER_ADMIN';
+    return { tenantId: req.user?.tenantId ?? '', branchIds: isOwner ? undefined : req.user?.branchIds ?? [] };
+};
 
 export class StaffController {
     static async getActiveOrders(req: AuthRequest, res: Response) {
@@ -31,7 +41,7 @@ export class StaffController {
             res.json(orders);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch active orders',
+                error: safeErrorMessage(error, 'Failed to fetch active orders'),
             });
         }
     }
@@ -63,8 +73,66 @@ export class StaffController {
             res.json(orders);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch orders',
+                error: safeErrorMessage(error, 'Failed to fetch orders'),
             });
+        }
+    }
+
+    static async getUnpaidOrders(req: AuthRequest, res: Response) {
+        try {
+            const { tenantId, branchIds } = paymentScope(req);
+            const branchId = (req.query.branchId as string) || branchIds?.[0];
+            if (!branchId) return res.status(400).json({ error: 'Branch ID missing' });
+            if (branchIds && !branchIds.includes(branchId)) {
+                return res.status(403).json({ error: 'Forbidden: Not your branch' });
+            }
+            res.json(await OrderService.listUnpaidOrders(branchId, tenantId));
+        } catch (error) {
+            res.status(500).json({ error: safeErrorMessage(error, 'Failed to fetch unpaid orders') });
+        }
+    }
+
+    static async recordPayment(req: AuthRequest, res: Response) {
+        try {
+            const { method } = req.body;
+            if (!isPaymentMethod(method)) return res.status(400).json({ error: 'Choose how the customer paid' });
+            const payment = { method, userId: req.user!.id };
+            res.json(await OrderService.setPayment(req.params.id as string, payment, paymentScope(req)));
+        } catch (error) {
+            res.status(400).json({ error: safeErrorMessage(error, 'Failed to record the payment') });
+        }
+    }
+
+    static async undoPayment(req: AuthRequest, res: Response) {
+        try {
+            res.json(await OrderService.setPayment(req.params.id as string, null, paymentScope(req)));
+        } catch (error) {
+            res.status(400).json({ error: safeErrorMessage(error, 'Failed to undo the payment') });
+        }
+    }
+
+    /** A QR for any amount: part of a bill, several orders together, or the owner's Rs 1 test. */
+    static async createPaymentQr(req: AuthRequest, res: Response) {
+        try {
+            const { branchId, amount, remark } = req.body;
+            const { tenantId, branchIds } = paymentScope(req);
+            if (typeof branchId !== 'string' || (branchIds && !branchIds.includes(branchId))) {
+                return res.status(403).json({ error: 'Forbidden: Not your branch' });
+            }
+            const branch = await prisma.branch.findFirst({
+                where: { id: branchId, tenantId, isActive: true },
+                select: { paymentQr: true },
+            });
+            if (!branch?.paymentQr) return res.status(400).json({ error: 'Add your payment QR to this branch first' });
+            const text = billQrText(branch.paymentQr, Number(amount), String(remark ?? ''));
+            res.json({
+                qr: await qrDataUrl(text),
+                amount: Number(amount),
+                remark: String(remark ?? ''),
+                merchantName: readMerchantQr(branch.paymentQr).merchantName,
+            });
+        } catch (error) {
+            res.status(400).json({ error: safeErrorMessage(error, 'Failed to make the QR') });
         }
     }
 
@@ -92,7 +160,7 @@ export class StaffController {
             res.json(order);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to complete order',
+                error: safeErrorMessage(error, 'Failed to complete order'),
             });
         }
     }
@@ -115,7 +183,7 @@ export class StaffController {
             res.send(pdfBuffer);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to generate KOT',
+                error: safeErrorMessage(error, 'Failed to generate KOT'),
             });
         }
     }
@@ -138,7 +206,7 @@ export class StaffController {
             res.send(pdfBuffer);
         } catch (error) {
             res.status(400).json({
-                error: error instanceof Error ? error.message : 'Failed to generate bill',
+                error: safeErrorMessage(error, 'Failed to generate bill'),
             });
         }
     }
@@ -177,7 +245,7 @@ export class StaffController {
             res.json(notifications);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch shared item notifications',
+                error: safeErrorMessage(error, 'Failed to fetch shared item notifications'),
             });
         }
     }
@@ -212,7 +280,7 @@ export class StaffController {
             res.json(notifications);
         } catch (error) {
             res.status(500).json({
-                error: error instanceof Error ? error.message : 'Failed to fetch order notifications',
+                error: safeErrorMessage(error, 'Failed to fetch order notifications'),
             });
         }
     }

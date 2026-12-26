@@ -48,37 +48,7 @@ export class StaffService {
     }
 
     static async completeOrder(orderId: string, staffId: string, tenantId?: string, branchIds?: string[]) {
-        const existing = await prisma.order.findFirst({
-            where: {
-                id: orderId,
-                ...(tenantId ? { tenantId } : {}),
-                ...(branchIds && branchIds.length > 0 ? { branchId: { in: branchIds } } : {}),
-            },
-            select: { id: true },
-        });
-
-        if (!existing) {
-            throw new Error('Order not found');
-        }
-
-        const order = await prisma.order.update({
-            where: { id: existing.id },
-            data: {
-                status: 'COMPLETED',
-                completedAt: new Date(),
-                completedBy: staffId,
-            },
-            include: {
-                orderItems: {
-                    include: {
-                        menuItem: true,
-                    },
-                },
-                branch: true,
-            },
-        });
-
-        return order;
+        return OrderService.updateOrderStatus(orderId, 'COMPLETED', staffId, tenantId, branchIds);
     }
 
     static async getSharedItemNotifications(branchId: string, tenantId: string, since?: Date) {
