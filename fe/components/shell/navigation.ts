@@ -57,7 +57,7 @@ const groups: NavGroup[] = [
             { name: 'Inventory', href: '/admin/inventory', icon: 'box', roles: managers },
             { name: 'Suppliers', href: '/admin/suppliers', icon: 'truck', roles: managers },
             { name: 'Purchases', href: '/admin/purchases', icon: 'bag', roles: managers },
-            { name: 'Recipes', href: '/admin/recipes', icon: 'book', roles: managers },
+            { name: 'Recipes', href: '/admin/recipes', icon: 'cup', roles: managers },
         ],
     },
     {

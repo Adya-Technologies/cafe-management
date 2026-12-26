@@ -937,7 +937,7 @@ export default function StaffOrdersPage() {
               <button
                 type="button"
                 onClick={handleToggleSidebar}
-                className="p-2 rounded-lg hover:bg-gray-100 transition-all duration-200 lg:hidden"
+                className="p-2 rounded-lg hover:bg-gray-100 transition-all duration-200"
                 aria-label="Toggle navigation menu"
               >
                 <svg className="w-6 h-6 text-gray-700 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
