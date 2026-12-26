@@ -6,7 +6,7 @@ export interface NavItem {
     href: string;
     icon: IconName;
     roles: UserRole[];
-    children?: { name: string; href: string }[];
+    children?: { name: string; href: string; roles?: UserRole[] }[];
 }
 
 export interface NavGroup {
@@ -65,7 +65,21 @@ const groups: NavGroup[] = [
         items: [
             { name: 'Payments', href: '/admin/payments', icon: 'card', roles: managers },
             { name: 'Expenses', href: '/admin/expenses', icon: 'wallet', roles: managers },
-            { name: 'Reports', href: '/admin/reports', icon: 'chart', roles: managers },
+            {
+                name: 'Accounting',
+                href: '/admin/accounting',
+                icon: 'book',
+                roles: managers,
+                children: [
+                    { name: 'Overview', href: '/admin/accounting/overview' },
+                    { name: 'Money Owed', href: '/admin/accounting/owed' },
+                    { name: 'Financial Reports', href: '/admin/accounting/reports' },
+                    { name: 'Journal', href: '/admin/accounting/journal' },
+                    { name: 'Accounts', href: '/admin/accounting/accounts' },
+                    { name: 'Accounting Settings', href: '/admin/accounting/settings', roles: admins },
+                ],
+            },
+            { name: 'Sales Reports', href: '/admin/reports', icon: 'chart', roles: managers },
         ],
     },
     {
@@ -79,7 +93,12 @@ const groups: NavGroup[] = [
 
 export const navigationFor = (role?: UserRole): NavGroup[] =>
     groups
-        .map((group) => ({ ...group, items: group.items.filter((item) => role && item.roles.includes(role)) }))
+        .map((group) => ({
+            ...group,
+            items: group.items
+                .filter((item) => role && item.roles.includes(role))
+                .map((item) => ({ ...item, children: item.children?.filter((child) => !child.roles || (role && child.roles.includes(role))) })),
+        }))
         .filter((group) => group.items.length > 0);
 
 export const isActivePath = (pathname: string, href: string) =>

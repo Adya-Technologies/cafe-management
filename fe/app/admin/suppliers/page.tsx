@@ -17,7 +17,8 @@ export default function SuppliersPage() {
                 { name: 'contactName', label: 'Contact person' },
                 { name: 'phone', label: 'Phone', type: 'tel' },
                 { name: 'email', label: 'Email', type: 'email' },
-                { name: 'address', label: 'Address', wide: true },
+                { name: 'panNumber', label: 'PAN/VAT number' },
+                { name: 'address', label: 'Address' },
                 { name: 'isActive', label: 'Active supplier', type: 'checkbox' },
             ]}
             columns={[

@@ -27,6 +27,7 @@ export interface Supplier extends BaseRecord {
     phone: string | null;
     email: string | null;
     address: string | null;
+    panNumber: string | null;
     isActive: boolean;
 }
 
@@ -58,6 +59,10 @@ export interface Purchase extends BaseRecord {
     unitCost: string;
     status: 'ORDERED' | 'RECEIVED' | 'CANCELLED';
     purchaseDate: string;
+    billNumber: string | null;
+    vatAmount: string;
+    /** Null when bought on credit. */
+    paymentMethod: string | null;
     notes: string | null;
     supplier: NamedRef | null;
     inventoryItem: NamedRef & { unit: string };
@@ -97,6 +102,8 @@ export interface Expense extends BaseRecord {
     amount: string;
     paymentMethod: string;
     spentAt: string;
+    billNumber: string | null;
+    vatAmount: string;
     notes: string | null;
 }
 

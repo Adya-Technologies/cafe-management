@@ -108,6 +108,7 @@ const estimateReceiptHeight = (order: OrderWithItems, titleSize = 13) => {
     height += 8; // spacing after title
 
     height += receiptHeadings(order).length * (LINE_HEIGHT_18 * 2);
+    height += 20; // room for the subtotal and discount lines
 
     let infoLines = 2; // Order ID + Date
     if (order.customerName) infoLines += 1;
@@ -135,11 +136,19 @@ const estimateReceiptHeight = (order: OrderWithItems, titleSize = 13) => {
     return Math.max(MIN_PAGE_HEIGHT, height + PAGE_MARGIN * 2 + SAFETY_BUFFER);
 };
 
+/** What a registered cafe has to show on its bills. */
+export interface BillTax {
+    panNumber: string | null;
+    /** VAT included in the total, in rupees; null when not registered for VAT. */
+    vat: number | null;
+}
+
 const renderReceiptSection = (
     doc: PDFKit.PDFDocument,
     order: OrderWithItems,
     title: string,
-    titleSize = 13
+    titleSize = 13,
+    tax?: BillTax | null
 ) => {
     doc.x = CONTENT_LEFT_X;
     doc.fontSize(titleSize).text(title, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH, align: 'center' });
@@ -151,6 +160,7 @@ const renderReceiptSection = (
     });
 
     doc.fontSize(8);
+    if (tax?.panNumber) doc.text(`${tax.vat === null ? 'PAN' : 'VAT'} No: ${tax.panNumber}`, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH });
     doc.text(`Order: #${order.tokenNumber ?? order.id.slice(-6).toUpperCase()}`, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH });
     doc.text(`Date: ${order.createdAt.toLocaleString()}`, CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH });
     if (order.customerName) {
@@ -210,7 +220,7 @@ const renderReceiptSection = (
         drawRightAlignedSingleLineText(doc, 'Subtotal:', TOTAL_COL_X - SUMMARY_GAP, subtotalY, SUMMARY_LABEL_X);
         drawRightAlignedSingleLineText(doc, `${subtotalAmount.toFixed(2)}`, CONTENT_RIGHT_X, subtotalY, TOTAL_COL_X);
 
-        doc.moveDown(0.4);
+        doc.moveDown(1.3);
         const discountY = doc.y;
         drawRightAlignedSingleLineText(
             doc,
@@ -221,7 +231,7 @@ const renderReceiptSection = (
         );
         drawRightAlignedSingleLineText(doc, `- ${discountAmount.toFixed(2)}`, CONTENT_RIGHT_X, discountY, TOTAL_COL_X);
 
-        doc.moveDown(0.6);
+        doc.moveDown(1.5);
     }
 
     doc.fontSize(9);
@@ -230,7 +240,18 @@ const renderReceiptSection = (
     drawRightAlignedSingleLineText(doc, hasDiscount ? 'Net Total:' : 'Total:', TOTAL_COL_X - SUMMARY_GAP, totalY, SUMMARY_LABEL_X);
     drawRightAlignedSingleLineText(doc, `${Number(order.totalAmount || 0).toFixed(2)}`, CONTENT_RIGHT_X, totalY, TOTAL_COL_X);
 
-    doc.moveDown(1);
+    if (tax && tax.vat !== null) {
+        doc.font('Helvetica').fontSize(8).moveDown(1.5);
+        const total = Number(order.totalAmount || 0);
+        for (const [label, value] of [['Before VAT:', total - tax.vat], ['13% VAT included:', tax.vat]] as const) {
+            const y = doc.y;
+            drawRightAlignedSingleLineText(doc, label, TOTAL_COL_X - SUMMARY_GAP, y, SUMMARY_LABEL_X);
+            drawRightAlignedSingleLineText(doc, value.toFixed(2), CONTENT_RIGHT_X, y, TOTAL_COL_X);
+            doc.moveDown(1.3);
+        }
+    }
+
+    doc.moveDown(tax && tax.vat !== null ? 1 : 2);
     doc.font('Helvetica');
     doc.fontSize(8).text('Thank you for your order!', CONTENT_LEFT_X, doc.y, { width: CONTENT_WIDTH, align: 'center' });
 };
@@ -272,14 +293,14 @@ const renderPayment = (doc: PDFKit.PDFDocument, order: OrderWithItems, qr: Buffe
     doc.fontSize(8).text('eSewa, Khalti or bank app', CONTENT_LEFT_X, top + BILL_QR_SIZE + 2, line);
 };
 
-export async function generateBill(order: OrderWithItems): Promise<Buffer> {
+export async function generateBill(order: OrderWithItems, tax?: BillTax | null): Promise<Buffer> {
     const qrText = orderQrText({ ...order, branch: order.branch ?? null });
     const qr = qrText ? await qrPng(qrText) : null;
     const paymentHeight = qr ? BILL_PAYMENT_HEIGHT : order.paidAt ? 40 : 0;
 
     return new Promise((resolve, reject) => {
         const doc = new PDFDocument({
-            size: [RECEIPT_WIDTH_PT, estimateReceiptHeight(order, 13) + paymentHeight],
+            size: [RECEIPT_WIDTH_PT, estimateReceiptHeight(order, 13) + paymentHeight + (tax ? 55 : 0)],
             margin: PAGE_MARGIN,
         });
         const buffers: Buffer[] = [];
@@ -291,7 +312,7 @@ export async function generateBill(order: OrderWithItems): Promise<Buffer> {
         });
         doc.on('error', reject);
 
-        renderReceiptSection(doc, order, 'BILL');
+        renderReceiptSection(doc, order, 'BILL', 13, tax);
         renderPayment(doc, order, qr);
 
         doc.end();

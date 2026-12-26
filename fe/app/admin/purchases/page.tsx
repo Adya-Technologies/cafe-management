@@ -7,6 +7,7 @@ import { useOptions } from '@/components/operations/useOptions';
 import { InventoryItem, operationsService, Purchase, Supplier } from '@/lib/api/operations-service';
 import { formatRs } from '@/lib/utils/currency';
 import { formatDate } from '@/lib/utils/format';
+import { paymentLabel, paymentOptions } from '@/lib/utils/payment-methods';
 
 const STATUS = {
     ORDERED: { label: 'Ordered', variant: 'warning' },
@@ -14,7 +15,7 @@ const STATUS = {
     CANCELLED: { label: 'Cancelled', variant: 'default' },
 } as const;
 
-const totalOf = (row: Purchase) => Number(row.quantity) * Number(row.unitCost);
+const totalOf = (row: Purchase) => Number(row.quantity) * Number(row.unitCost) + Number(row.vatAmount);
 const loadItems = (branchId: string) => operationsService.list<InventoryItem>('inventory', branchId);
 const loadSuppliers = (branchId: string) => operationsService.list<Supplier>('suppliers', branchId);
 
@@ -26,7 +27,7 @@ export default function PurchasesPage() {
         <ResourcePage<Purchase>
             resource="purchases"
             title="Purchases"
-            description="Mark a purchase as received to add it to your stock."
+            description="Mark a purchase as received to add it to your stock and your books."
             noun="purchase"
             searchText={(row) => `${row.inventoryItem.name} ${row.supplier?.name ?? ''} ${row.notes ?? ''}`}
             stats={(rows) => {
@@ -50,6 +51,9 @@ export default function PurchasesPage() {
                 { name: 'quantity', label: 'Quantity', type: 'number', required: true, min: 0.001 },
                 { name: 'unitCost', label: 'Cost per unit (Rs.)', type: 'number', required: true, min: 0 },
                 { name: 'purchaseDate', label: 'Purchase date', type: 'date', required: true, initial: toDateInput(new Date()) },
+                { name: 'paymentMethod', label: 'Paid on delivery by (None = pay the supplier later)', type: 'select', options: paymentOptions },
+                { name: 'vatAmount', label: 'VAT on the bill, on top of the cost (Rs.)', type: 'number', min: 0 },
+                { name: 'billNumber', label: 'Bill number' },
                 { name: 'notes', label: 'Notes', type: 'textarea' },
             ]}
             columns={[
@@ -58,6 +62,7 @@ export default function PurchasesPage() {
                 { label: 'Date', render: (row) => formatDate(row.purchaseDate, 'd MMM yyyy') },
                 { label: 'Quantity', numeric: true, render: (row) => `${Number(row.quantity)} ${row.inventoryItem.unit}` },
                 { label: 'Total', numeric: true, render: (row) => formatRs(totalOf(row)) },
+                { label: 'Paid by', render: (row) => (row.paymentMethod ? paymentLabel(row.paymentMethod) : 'On credit') },
                 { label: 'Status', render: (row) => <Badge variant={STATUS[row.status].variant}>{STATUS[row.status].label}</Badge> },
             ]}
             canEdit={(row) => row.status === 'ORDERED'}

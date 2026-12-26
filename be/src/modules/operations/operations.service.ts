@@ -1,6 +1,8 @@
 import { PAYMENT_METHODS } from '../../utils/payment-methods';
 import { Prisma } from '@prisma/client';
 import prisma from '../../config/database';
+import { syncBooksSoon } from '../accounting/posting';
+import { nameStockChange } from '../../utils/stock';
 import { getActiveSubscription } from '../../utils/entitlements';
 import { parseConversions, readConversions, recipeUnits, toStockUnit, unitFactors, UnitError } from '../../utils/units';
 import { suggestUnits } from './unit-suggestions';
@@ -28,6 +30,8 @@ interface FieldDef {
     min?: number;
     max?: number;
     oneOf?: readonly string[];
+    /** For oneOf fields: an empty choice is saved as "none" instead of being ignored. */
+    nullable?: boolean;
     /** Optional format check for string fields. */
     format?: 'email' | 'phone';
     /** For type "ref": the Prisma delegate the id must exist in, within the same branch. */
@@ -58,6 +62,7 @@ export const RESOURCES: Record<string, ResourceDef> = {
             phone: { type: 'string', label: 'Phone', format: 'phone' },
             email: { type: 'string', label: 'Email', format: 'email' },
             address: { type: 'string', label: 'Address' },
+            panNumber: { type: 'string', label: 'PAN/VAT number' },
             isActive: { type: 'boolean', label: 'Active' },
         },
         orderBy: { name: 'asc' },
@@ -86,6 +91,9 @@ export const RESOURCES: Record<string, ResourceDef> = {
             quantity: { type: 'number', label: 'Quantity', required: true, min: 0.001 },
             unitCost: { type: 'number', label: 'Unit cost', required: true, min: 0 },
             purchaseDate: { type: 'date', label: 'Purchase date', required: true },
+            paymentMethod: { type: 'string', label: 'Paid by', oneOf: PAYMENT_METHODS, nullable: true },
+            billNumber: { type: 'string', label: 'Bill number' },
+            vatAmount: { type: 'number', label: 'VAT', min: 0 },
             notes: { type: 'string', label: 'Notes' },
         },
         include: { supplier: name, inventoryItem: { select: { id: true, name: true, unit: true } } },
@@ -134,6 +142,8 @@ export const RESOURCES: Record<string, ResourceDef> = {
             amount: { type: 'number', label: 'Amount', required: true, min: 0.01 },
             paymentMethod: { type: 'string', label: 'Paid by', oneOf: PAYMENT_METHODS },
             spentAt: { type: 'date', label: 'Date', required: true },
+            billNumber: { type: 'string', label: 'Bill number' },
+            vatAmount: { type: 'number', label: 'VAT', min: 0 },
             notes: { type: 'string', label: 'Notes' },
         },
         orderBy: { spentAt: 'desc' },
@@ -205,6 +215,7 @@ const DEFAULTS_WHEN_EMPTY: Record<string, unknown> = {
     reorderLevel: 0,
     minOrder: 0,
     unitCost: 0,
+    vatAmount: 0,
 };
 
 export class OperationsService {
@@ -241,7 +252,7 @@ export class OperationsService {
             }
             const value = parseField(field, body[key]);
             if (value === null && key in DEFAULTS_WHEN_EMPTY) data[key] = DEFAULTS_WHEN_EMPTY[key];
-            else if (value === null && (field.oneOf || field.type === 'boolean')) continue;
+            else if (value === null && ((field.oneOf && !field.nullable) || field.type === 'boolean')) continue;
             else data[key] = value;
 
             if (field.ref && value) {
@@ -265,6 +276,16 @@ export class OperationsService {
             throw new OperationsError('A percentage discount cannot be more than 100');
         if (offer.startsAt && offer.endsAt && (offer.startsAt as Date) > (offer.endsAt as Date))
             throw new OperationsError('The end date must be after the start date');
+    }
+
+    /** The VAT is part of what was paid, so it can never be more than 13% of the price before VAT. */
+    private static checkVat(vat: unknown, beforeVat: number) {
+        if (Number(vat ?? 0) > beforeVat * 0.13 + 1) throw new OperationsError('The VAT is more than 13% of this bill. Check the amounts');
+    }
+
+    private static checkBill(def: ResourceDef, row: any) {
+        if (def.model === 'expense') this.checkVat(row.vatAmount, Number(row.amount) - Number(row.vatAmount ?? 0));
+        if (def.model === 'purchase') this.checkVat(row.vatAmount, Number(row.quantity) * Number(row.unitCost));
     }
 
     private static async parseIngredients(raw: unknown, scope: Scope, branchId: string) {
@@ -345,6 +366,9 @@ export class OperationsService {
 
         const data = await this.parse(def, body, scope, branchId, false);
         if (def.model === 'offer') this.checkOffer(data);
+        this.checkBill(def, data);
+        if (def.model === 'purchase' && !data.paymentMethod && !data.supplierId)
+            throw new OperationsError('Choose how it was paid, or the supplier you will pay later');
         if (def.model === 'recipe')
             data.ingredients = { create: await this.parseIngredients(body.ingredients, scope, branchId) };
         if (def.model === 'inventoryItem' && body.unitConversions !== undefined)
@@ -354,6 +378,7 @@ export class OperationsService {
             data: { ...data, branchId, tenantId: scope.tenantId },
             include: def.include,
         });
+        if (def.model === 'expense') syncBooksSoon(scope.tenantId);
         return this.present(def, created);
     }
 
@@ -442,6 +467,7 @@ export class OperationsService {
 
         const data = await this.parse(def, body, scope, row.branchId, true);
         if (def.model === 'offer') this.checkOffer({ ...row, ...data });
+        this.checkBill(def, { ...row, ...data });
         if (def.model === 'recipe' && body.ingredients !== undefined)
             data.ingredients = {
                 deleteMany: {},
@@ -455,7 +481,9 @@ export class OperationsService {
             return prisma.purchase.findUnique({ where: { id }, include: def.include });
         }
         if (def.model === 'inventoryItem') return this.updateInventoryItem(def, row, data, body.unitConversions);
-        return this.present(def, await this.delegate(prisma, def.model).update({ where: { id }, data, include: def.include }));
+        const updated = await this.delegate(prisma, def.model).update({ where: { id }, data, include: def.include });
+        if (def.model === 'expense') syncBooksSoon(scope.tenantId);
+        return this.present(def, updated);
     }
 
     /** Refuses unit changes that would leave a recipe using a unit the item no longer has. */
@@ -494,29 +522,36 @@ export class OperationsService {
         if (def.model === 'purchase' && row.status === 'RECEIVED')
             throw new OperationsError('A received purchase is part of your stock history and cannot be deleted');
         await this.delegate(prisma, def.model).delete({ where: { id } });
+        if (def.model === 'expense') syncBooksSoon(scope.tenantId);
         return { message: `${def.label} deleted` };
     }
 
-    /** Receiving a purchase adds it to stock exactly once and updates the item's latest cost. */
+    /** Receiving a purchase adds it to stock exactly once and averages its price into the item's cost. */
     static async setPurchaseStatus(scope: Scope, id: string, status: unknown) {
         if (status !== 'RECEIVED' && status !== 'CANCELLED') throw new OperationsError('Status is not valid');
         const def = RESOURCES.purchases;
         const row = await this.find(def, scope, id);
 
-        return prisma.$transaction(async (tx) => {
+        const closed = await prisma.$transaction(async (tx) => {
             const { count } = await tx.purchase.updateMany({
                 where: { id, status: 'ORDERED' },
                 data: { status, receivedAt: status === 'RECEIVED' ? new Date() : null },
             });
             if (count === 0) throw new OperationsError('This purchase is already closed');
             const purchase = await tx.purchase.findUniqueOrThrow({ where: { id }, include: def.include });
-            if (status === 'RECEIVED')
-                await tx.inventoryItem.update({
-                    where: { id: row.inventoryItemId },
-                    data: { quantity: { increment: purchase.quantity }, unitCost: purchase.unitCost },
-                });
+            if (status === 'RECEIVED') {
+                await nameStockChange(tx, 'PURCHASE', id);
+                // One statement, so a sale at the same moment cannot slip in between reading and writing.
+                await tx.$executeRaw`
+                    UPDATE "InventoryItem"
+                    SET "unitCost" = ("quantity" * "unitCost" + ${purchase.quantity} * ${purchase.unitCost}) / ("quantity" + ${purchase.quantity}),
+                        "quantity" = "quantity" + ${purchase.quantity}, "updatedAt" = ${new Date()}
+                    WHERE "id" = ${row.inventoryItemId}`;
+            }
             return purchase;
         });
+        if (status === 'RECEIVED') syncBooksSoon(scope.tenantId);
+        return closed;
     }
 
     /** Items at or below their reorder level. Items without a reorder level are not watched. */

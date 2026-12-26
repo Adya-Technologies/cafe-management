@@ -2,6 +2,7 @@ import { PaymentMethod } from '@prisma/client';
 import prisma from '../../config/database';
 import { TokenManager } from '../../utils/token';
 import { deductOrderStock } from '../../utils/stock';
+import { syncBooksSoon } from '../accounting/posting';
 
 const roundCurrency = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
@@ -296,6 +297,7 @@ export class OrderService {
             { maxWait: 10_000, timeout: 15_000 }
         );
 
+        if (status === 'COMPLETED') syncBooksSoon(order.tenantId);
         return order;
     }
 
@@ -383,6 +385,7 @@ export class OrderService {
             if (!payment) throw new Error('This order is not marked as paid');
             throw new Error(order.paidAt ? 'This order is already paid' : 'A cancelled order cannot be paid');
         }
+        syncBooksSoon(scope.tenantId);
         return order;
     }
 }

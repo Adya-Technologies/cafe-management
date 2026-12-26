@@ -1,6 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { toStockUnit } from './units';
 
+/** Names the cause of the stock changes that follow in this transaction, for the stock ledger. */
+export const nameStockChange = (tx: Prisma.TransactionClient, source: 'SALE' | 'PURCHASE', id: string) =>
+    tx.$executeRaw`SELECT set_config('app.stock_ref', ${`${source}:${id}`}, true)`;
+
 /**
  * Takes a completed order's ingredients out of stock, using each dish's recipe.
  * Dishes without a recipe use nothing. Only the order's own branch is touched, so a
@@ -34,6 +38,7 @@ export async function deductOrderStock(tx: Prisma.TransactionClient, orderId: st
             used.set(ingredient.inventoryItemId, amount.add(used.get(ingredient.inventoryItemId) ?? 0));
         }
 
+    if (used.size) await nameStockChange(tx, 'SALE', orderId);
     // A fixed order stops two orders completing at once from deadlocking. Stock stops at zero:
     // the recorded amount can be lower than what the kitchen really had.
     for (const [id, amount] of [...used].sort(([a], [b]) => a.localeCompare(b)))

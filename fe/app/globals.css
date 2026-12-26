@@ -503,3 +503,11 @@ body::before {
 .sidebar-scroll { scrollbar-width: thin; scrollbar-color: #39435a transparent; }
 .sidebar-scroll::-webkit-scrollbar-thumb { background: #39435a; border: 0; }
 .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+
+/* Printing a report: only the report itself. */
+@media print {
+  .app-shell > aside, .app-shell header.sticky, .app-shell .print-hide, .app-shell main h1, .app-shell main h1 + p, .app-shell main select, .app-shell main input, .app-shell main .btn-outline, .app-shell main .btn-primary { display: none !important; }
+  .app-shell > div { padding-left: 0 !important; }
+  .app-shell, html, body { background: #ffffff !important; }
+  .app-shell .panel { border: 0; max-width: none; }
+}

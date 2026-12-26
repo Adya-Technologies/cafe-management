@@ -12,6 +12,7 @@ import orderRoutes from './modules/order/order.routes';
 import staffRoutes from './modules/staff/staff.routes';
 import voiceRoutes from './modules/voice/voice.routes';
 import operationsRoutes from './modules/operations/operations.routes';
+import accountingRoutes from './modules/accounting/accounting.routes';
 
 dotenv.config();
 
@@ -105,6 +106,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/staff', staffRoutes);
 app.use('/api/voice', voiceRoutes);
 app.use('/api/operations', operationsRoutes);
+app.use('/api/accounting', accountingRoutes);
 
 // Error handling middleware. Never leaks raw ORM errors, stack traces or file
 // paths to clients; known database errors are mapped to friendly messages.

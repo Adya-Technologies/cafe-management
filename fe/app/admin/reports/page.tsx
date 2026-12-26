@@ -39,7 +39,7 @@ export default function ReportsPage() {
 
     return (
         <div>
-            <PageHeader title="Reports" description="Sales for any branch and period.">
+            <PageHeader title="Sales reports" description="Sales for any branch and period.">
                 <select value={branch} onChange={(event) => setBranch(event.target.value)} aria-label="Branch" className="h-10 max-w-60 rounded-lg border px-3 text-sm">
                     {!isManager && <option value="all">All branches</option>}
                     {user?.branches?.map((entry) => <option key={entry.id} value={entry.id}>{formatBranchLabel(entry)}</option>)}

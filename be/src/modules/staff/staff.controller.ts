@@ -5,6 +5,7 @@ import { OrderService } from '../order/order.service';
 import { generateKOT, generateBill } from '../../utils/pdf';
 import { safeErrorMessage } from '../../utils/errors';
 import prisma from '../../config/database';
+import { AccountingService } from '../accounting/accounting.service';
 import { billQrText, qrDataUrl, readMerchantQr } from '../../utils/nepal-qr';
 import { isPaymentMethod } from '../../utils/payment-methods';
 
@@ -193,7 +194,7 @@ export class StaffController {
             const { id } = req.params;
             const order = await OrderService.getOrder(id as string, req.user?.tenantId);
 
-            const pdfBuffer = await generateBill(order);
+            const pdfBuffer = await generateBill(order, await AccountingService.billTax(order));
 
             res.setHeader('Content-Type', 'application/pdf');
             res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
